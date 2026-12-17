@@ -765,10 +765,12 @@ func cmdServe(args []string) {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	db := fs.String("db", "catalog.db", "SQLite path")
 	addr := fs.String("addr", ":8080", "listen address")
+	cacheTTL := fs.Duration("cache", time.Minute, "how long the in-memory snapshot is reused before a background reload")
 	fs.Parse(args)
 	st, err := store.Open(*db)
 	die(err)
 	defer st.Close()
+	die(st.EnableReadCache(*cacheTTL))
 	fmt.Printf("каталог: http://localhost%s   API для агента: http://localhost%s/api/tool\n", *addr, *addr)
 	die(http.ListenAndServe(*addr, server.New(st).Handler()))
 }

@@ -29,7 +29,7 @@ type Hit struct {
 // SearchReq filters and ranks the catalog.
 type SearchReq struct {
 	Query, Category, Brand string
-	Limit                  int
+	Limit, Offset          int
 	Full                   bool // all specs instead of the category's key specs
 }
 
@@ -135,8 +135,18 @@ func Search(st *store.Store, req SearchReq) (SearchResult, error) {
 	if req.Limit <= 0 {
 		req.Limit = 20
 	}
+	if req.Offset > 0 {
+		if req.Offset >= len(hits) {
+			hits = nil
+		} else {
+			hits = hits[req.Offset:]
+		}
+	}
 	if len(hits) > req.Limit {
 		hits = hits[:req.Limit]
+	}
+	if hits == nil {
+		hits = []Hit{}
 	}
 	return SearchResult{Total: total, Hits: hits}, nil
 }

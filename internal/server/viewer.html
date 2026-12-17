@@ -28,6 +28,10 @@
   .top{background:var(--paper);border-bottom:2px solid var(--rule)}
   .meta-row{display:flex;align-items:center;gap:14px;padding:16px 0 14px;border-bottom:1px solid var(--hair);font-size:13px;color:var(--mut)}
   .mark{width:22px;height:22px;background:var(--red);flex:none}
+  /* MAI mark: the project's red square carrying the institute letters */
+  a.mai{display:inline-flex;align-items:center;height:26px;padding:0 8px 0 9px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.14em;line-height:1;flex:none}
+  a.mai:hover{background:var(--ink);color:#fff}
+  .meta-row .sep{width:1px;height:22px;background:var(--hair);flex:none}
   .meta-row b{color:var(--ink);font-weight:700;font-size:14px;letter-spacing:.01em}
   .meta-row .right{margin-left:auto}
   .title-row{padding:34px 0 30px;align-items:end}
@@ -191,7 +195,42 @@
   code.ep{background:var(--white);border:1px solid var(--hair);padding:2px 6px;font-size:13px}
   .apil li{padding:7px 0;border-bottom:1px solid var(--hair-2);list-style:none}
   .apil{margin:0;padding:0;border-top:1px solid var(--hair)}
+  .apil li small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+
+  /* loading: top progress line, skeletons, soft fades */
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--red);z-index:60;opacity:0;pointer-events:none;transition:width 1.6s cubic-bezier(.1,.7,.2,1),opacity .35s}
+  #progress.on{opacity:1}
+  .sk{display:inline-block;height:12px;width:100%;vertical-align:middle;background:linear-gradient(90deg,var(--hair-2) 25%,#EDEDEA 50%,var(--hair-2) 75%);background-size:300% 100%;animation:sk 1.2s linear infinite}
+  .kpi .val .sk{height:34px;width:70%}
+  @keyframes sk{from{background-position:100% 0}to{background-position:-200% 0}}
+  .scroll,.tbl{position:relative}
+  .loading tbody{opacity:.4;transition:opacity .12s;pointer-events:none}
+  tbody.fade tr{animation:fin .25s ease both}
+  @keyframes fin{from{opacity:0}to{opacity:1}}
+  .spin{display:inline-block;width:11px;height:11px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%!important;animation:spin .6s linear infinite;vertical-align:-1px}
+  .chip .spin{margin-left:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .view.on{animation:vin .22s ease}
+  @keyframes vin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .moreBtn{margin-left:14px}
+  .wait{display:flex;align-items:center;gap:10px;color:var(--mut)}
+
+  /* API page */
+  .dl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gut);align-items:center;padding:22px 20px}
+  .dl .t{grid-column:span 7}
+  .dl .t b{display:block;font-size:20px;letter-spacing:-.01em;margin-bottom:6px}
+  .dl .a{grid-column:span 5;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  pre.code{margin:0;background:var(--white);border:1px solid var(--hair);padding:12px 14px;font:13px/1.5 Consolas,"Cascadia Mono","Courier New",monospace;overflow:auto;white-space:pre}
+  pre.out{max-height:420px;margin-top:12px}
+  ol.steps{margin:0 0 6px;padding:0;list-style:none;counter-reset:s;border-top:1px solid var(--hair)}
+  ol.steps li{counter-increment:s;padding:9px 0 9px 34px;border-bottom:1px solid var(--hair-2);position:relative;font-size:14.5px}
+  ol.steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:0;top:9px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
+  .ex{display:block;margin-top:4px;font-size:12.5px;color:var(--mut);cursor:pointer;text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px;word-break:break-all}
+  .ex:hover{color:var(--red)}
+  .rules{margin:0;padding-left:18px;columns:2;column-gap:40px}
+  .rules li{margin:0 0 8px;break-inside:avoid}
   @media (max-width:1100px){
+    .dl .t,.dl .a{grid-column:1 / -1}.dl .a{justify-content:flex-start}.rules{columns:1}
     .title-row h1,.title-row p{grid-column:1 / -1}.title-row p{margin-top:14px}
     .kpi,.kpis .note{grid-column:span 4}.kv .kpi{grid-column:span 6}
     .grid-build>.panel:first-child,.grid-build>.panel:last-child{grid-column:1 / -1}
@@ -201,19 +240,20 @@
 </style>
 </head>
 <body>
+<div id="progress"></div>
 <header class="top">
   <div class="wrap">
-    <div class="meta-row"><span class="mark"></span><b>БАС Комплект</b><span>Учебный проект МАИ · реестр компонентов БАС</span><span class="right" id="fresh"></span></div>
+    <div class="meta-row"><a class="mai" href="https://mai.ru" target="_blank" rel="noopener" title="Московский авиационный институт">МАИ</a><span class="sep"></span><b>БАС Комплект</b><span>Учебный проект Московского авиационного института · реестр компонентов БАС</span><span class="right" id="fresh"></span></div>
     <div class="g12 title-row">
       <h1>Реестр электронных компонентов беспилотных авиационных систем</h1>
-      <p>Каждая характеристика — со ссылкой на страницу производителя, датой снимка и уровнем доверия. Нейросеть опирается на реестр, а не на память.</p>
+      <p>Характеристики собраны со страниц производителей: у каждого значения есть ссылка на источник, дата снимка и уровень доверия. Нейросеть отвечает на основе своих знаний и сверяет конкретные модели и цифры с реестром.</p>
     </div>
     <div class="g12 kpis">
-      <div class="kpi"><div class="val" id="kComp">—</div><div class="l">компонентов в реестре</div></div>
-      <div class="kpi"><div class="val" id="kVals">—</div><div class="l">характеристик</div></div>
-      <div class="kpi"><div class="val" id="kSrc">—</div><div class="l">значений со ссылкой на источник</div></div>
-      <div class="kpi"><div class="val" id="kBrands">—</div><div class="l">производителей в реестре</div></div>
-      <div class="kpi"><div class="val" id="kDir">—</div><div class="l">сайтов в справочнике</div></div>
+      <div class="kpi"><div class="val" id="kComp"><span class="sk"></span></div><div class="l">компонентов в реестре</div></div>
+      <div class="kpi"><div class="val" id="kVals"><span class="sk"></span></div><div class="l">характеристик</div></div>
+      <div class="kpi"><div class="val" id="kSrc"><span class="sk"></span></div><div class="l">значений со ссылкой на источник</div></div>
+      <div class="kpi"><div class="val" id="kBrands"><span class="sk"></span></div><div class="l">производителей в реестре</div></div>
+      <div class="kpi"><div class="val" id="kDir"><span class="sk"></span></div><div class="l">сайтов производителей в справочнике</div></div>
       <div class="note">12 категорий<br>8 правил совместимости<br>Go · SQLite · MCP</div>
     </div>
     <nav class="tabs" id="tabs">
@@ -230,29 +270,29 @@
 <main class="wrap">
   <!-- КАТАЛОГ -->
   <section class="view on" id="v-catalog">
-    <div class="g12 vh"><span class="no">01</span><h2>Каталог компонентов</h2><p>Поиск по модели, производителю или любой характеристике. Карточка компонента показывает источник каждого значения и поля, которые нужно сверить.</p></div>
+    <div class="g12 vh"><span class="no">01</span><h2>Каталог компонентов</h2><p>Поиск по модели, производителю или значению характеристики. В карточке компонента видно, откуда взято каждое значение и что стоит сверить с сайтом производителя.</p></div>
     <div class="panel">
       <div class="panel-b" style="padding-bottom:12px">
         <div class="bar">
           <input type="search" id="q" placeholder="Поиск: модель, производитель или характеристика — например «320KV», «XT90», «H743»">
           <select id="brand"><option value="">Все производители</option></select>
-          <label class="chk"><input type="checkbox" id="onlyReview"> только с пометкой «проверить»</label>
+          <label class="chk"><input type="checkbox" id="onlyReview"> только требующие сверки</label>
         </div>
         <div class="chips" id="cats"></div>
       </div>
-      <div class="scroll">
-        <table>
+      <div class="scroll" id="listBox">
+        <table id="listTable">
           <thead><tr><th style="width:36%">Компонент</th><th>Категория</th><th>Производитель</th><th>Ключевые характеристики</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <div class="more" id="more"></div>
+      <div class="more" id="more"><span class="wait"><span class="spin"></span>Загружаем каталог…</span></div>
     </div>
   </section>
 
   <!-- ПОДБОР -->
   <section class="view" id="v-build">
-    <div class="g12 vh"><span class="no">02</span><h2>Подбор комплекта по техническому заданию</h2><p>Система рассчитывает требования к тяге, току и батарее, выбирает компоненты из реестра и проверяет их совместимость.</p></div>
+    <div class="g12 vh"><span class="no">02</span><h2>Подбор комплекта по техническому заданию</h2><p>По массе и числу ячеек рассчитываются тяга, ток и параметры батареи. Из реестра подбираются подходящие компоненты, и комплект сразу проверяется на совместимость.</p></div>
     <div class="grid-build">
       <div class="panel">
         <div class="panel-h"><h2>Техническое задание</h2></div>
@@ -295,12 +335,12 @@
 
   <!-- ПРОВЕРКА -->
   <section class="view" id="v-check">
-    <div class="g12 vh"><span class="no">03</span><h2>Проверка совместимости сборки</h2><p>Произвольный набор компонентов проверяется по восьми детерминированным инженерным правилам. Каждый вывод опирается на конкретные значения.</p></div>
+    <div class="g12 vh"><span class="no">03</span><h2>Проверка совместимости сборки</h2><p>Любой набор компонентов проверяется по восьми инженерным правилам. У каждого вывода видно, на каких значениях он основан.</p></div>
     <div class="grid-build">
       <div class="panel">
         <div class="panel-h"><h2>Состав сборки</h2></div>
         <div class="panel-b">
-          <p class="lead">Добавьте компоненты из реестра — система проверит их по 8 инженерным правилам.</p>
+          <p class="lead">Добавьте два и более компонента из реестра: мотор, регулятор, аккумулятор, винт, полётный контроллер, приёмник.</p>
           <div class="sugg">
             <input type="search" id="cq" placeholder="Найти компонент: мотор, регулятор, АКБ…" style="width:100%">
             <div class="sugg-list" id="cs" hidden></div>
@@ -322,7 +362,7 @@
 
   <!-- ПРОИЗВОДИТЕЛИ -->
   <section class="view" id="v-sources">
-    <div class="g12 vh"><span class="no">04</span><h2>Справочник производителей</h2><p>Сайты производителей, с которых собирается реестр, включая локальные китайские. Число — сколько компонентов бренда уже в реестре.</p></div>
+    <div class="g12 vh"><span class="no">04</span><h2>Справочник производителей</h2><p>Сайты, с которых собирается реестр, в том числе китайские, которых нет на западных площадках. Последняя колонка — сколько компонентов бренда уже в реестре.</p></div>
     <div class="panel">
       <div class="panel-b" style="padding-bottom:12px">
         <div class="bar">
@@ -344,7 +384,7 @@
 
   <!-- ПОЛНОТА -->
   <section class="view" id="v-coverage">
-    <div class="g12 vh"><span class="no">05</span><h2>Полнота и достоверность данных</h2><p>Сколько ожидаемых полей указал производитель, какая доля значений требует проверки и что собирать дальше.</p></div>
+    <div class="g12 vh"><span class="no">05</span><h2>Полнота и достоверность данных</h2><p>Какую долю ожидаемых характеристик указал производитель, сколько значений требует сверки и каких данных пока не хватает.</p></div>
     <div class="g12 kpis kv" id="covK"></div>
     <div class="panel">
       <div class="panel-h"><h2>Заполненность характеристик по категориям</h2><span class="hint">Полнота — доля ожидаемых полей, которые указал производитель</span></div>
@@ -358,27 +398,73 @@
 
   <!-- API -->
   <section class="view" id="v-api">
-    <div class="g12 vh"><span class="no">06</span><h2>Подключение нейросети</h2><p>Нейросеть вызывает инструменты реестра через MCP или HTTP и строит ответ на данных с источником.</p></div>
-    <div class="grid-build">
+    <div class="g12 vh"><span class="no">06</span><h2>Подключение нейросети</h2><p>Нейросеть рассуждает сама, а конкретные модели, характеристики и совместимость запрашивает у реестра — через HTTP API или MCP. В ответ попадают актуальные позиции со ссылкой на источник.</p></div>
+
+    <div class="panel">
+      <div class="dl">
+        <div class="t"><b>api.md — инструкция для нейросети</b><span class="hint">Один файл: адрес сервера, правила работы с данными, все запросы с параметрами и живыми примерами, категории, ключи характеристик и MCP-инструменты. Приложите его к чату или вставьте в системный промпт — модель начнёт обращаться к реестру сама.</span></div>
+        <div class="a">
+          <a class="btn" href="/api.md" download="bas-catalog-api.md">Скачать api.md</a>
+          <a class="btn ghost" href="/api.md?view=1" target="_blank" rel="noopener">Открыть</a>
+          <button class="btn ghost" id="copyMd" type="button">Скопировать текст</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-build" style="margin-top:24px">
       <div class="panel">
-        <div class="panel-h"><h2>Как нейросеть использует реестр</h2></div>
+        <div class="panel-h"><h2>Как нейросеть работает с реестром</h2></div>
         <div class="panel-b">
-          <p class="lead">Нейросеть не отвечает по памяти, а вызывает инструменты реестра: ищет компоненты, получает характеристики с источником и запускает проверку совместимости. Ответ строится на данных, которые можно проверить по ссылке.</p>
-          <div class="sec">MCP-сервер (для Claude Desktop и других ассистентов)</div>
-          <p><code class="ep mono">catalog mcp -db cat.db</code></p>
-          <div class="sec">Инструменты</div>
+          <ol class="steps">
+            <li><b>Находит</b> модели по названию, бренду или значению — <code class="ep mono">/api/search</code></li>
+            <li><b>Уточняет</b> характеристики с источником, датой и доверием — <code class="ep mono">/api/component/{slug}</code></li>
+            <li><b>Подбирает</b> комплект под ТЗ или <b>проверяет</b> сборку по 8 правилам — <code class="ep mono">/api/recommend</code>, <code class="ep mono">/api/check</code></li>
+            <li><b>Отвечает</b> со ссылками на страницы производителей и пометкой значений, которые стоит сверить</li>
+          </ol>
+          <div class="sec">Адрес сервера</div>
+          <p style="margin:0"><code class="ep mono" id="baseUrl"></code> <span class="hint">JSON, без ключа, CORS открыт</span></p>
+          <div class="sec">MCP — для Claude Desktop, Cursor и других клиентов</div>
+          <p class="hint" style="margin:0 0 8px">MCP-сервер запускается рядом с копией базы (stdio). По сети те же данные отдаёт HTTP API.</p>
+          <pre class="code">{
+  "mcpServers": {
+    "bas-catalog": { "command": "catalog", "args": ["mcp", "-db", "cat.db"] }
+  }
+}</pre>
+          <div class="sec">Инструменты MCP</div>
           <ul class="apil">
-            <li><code class="ep mono">search_components</code> — поиск по реестру</li>
-            <li><code class="ep mono">get_component</code> — характеристики с источником</li>
-            <li><code class="ep mono">check_compatibility</code> — проверка сборки</li>
-            <li><code class="ep mono">recommend_build</code> — подбор под ТЗ</li>
-            <li><code class="ep mono">list_manufacturers</code>, <code class="ep mono">catalog_stats</code></li>
+            <li><code class="ep mono">search_components</code> — поиск по реестру<small>query, category, brand, limit, full</small></li>
+            <li><code class="ep mono">get_component</code> — характеристики с источником и доверием<small>slug</small></li>
+            <li><code class="ep mono">check_compatibility</code> — проверка сборки по 8 правилам<small>components[], motors</small></li>
+            <li><code class="ep mono">recommend_build</code> — подбор комплекта под ТЗ<small>auw_kg, cells, motors, thrust_ratio, protocol, connector, top</small></li>
+            <li><code class="ep mono">list_manufacturers</code> — справочник производителей<small>query, segment, country, drone_only, limit, offset</small></li>
+            <li><code class="ep mono">catalog_stats</code> — объём реестра и категории</li>
           </ul>
         </div>
       </div>
       <div class="panel">
-        <div class="panel-h"><h2>HTTP API</h2><span class="hint">тот же сервер, что и этот интерфейс</span></div>
-        <table><thead><tr><th>Запрос</th><th>Назначение</th></tr></thead><tbody id="apiRows"></tbody></table>
+        <div class="panel-h"><h2>HTTP API</h2><span class="hint">нажмите на пример, чтобы выполнить его ниже</span></div>
+        <table><thead><tr><th style="width:42%">Запрос</th><th>Назначение</th></tr></thead><tbody id="apiRows"></tbody></table>
+        <div class="panel-h" style="border-top:2px solid var(--rule)"><h2>Попробовать запрос</h2><span class="hint">ответ сервера в формате JSON</span></div>
+        <div class="panel-b">
+          <form class="bar" id="tryF" autocomplete="off"><input id="tryU" class="mono" style="flex:1;min-width:260px" value="/api/search?q=2207&amp;category=motor&amp;limit=3"><button class="btn" type="submit">Выполнить</button></form>
+          <pre class="code out" id="tryOut"><span class="hint">Здесь появится ответ.</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:24px">
+      <div class="panel-h"><h2>Правила для нейросети</h2><span class="hint">те же, что в api.md</span></div>
+      <div class="panel-b">
+        <ul class="rules">
+          <li>Прежде чем назвать характеристику конкретной модели — найти её в реестре и взять значение из карточки.</li>
+          <li>Указывать источник: страницу производителя или ссылку у конкретного значения.</li>
+          <li><code class="ep mono">needs_review</code> — значение критичное или распознано неуверенно: подавать как «требует сверки».</li>
+          <li><code class="ep mono">confidence&nbsp;&lt;&nbsp;0.75</code> — значение выведено из названия модели, а не из таблицы характеристик.</li>
+          <li>Поля из <code class="ep mono">missing_expected</code> производитель не указал — не придумывать; оценку из своих знаний помечать как оценку.</li>
+          <li>Вердикт <code class="ep mono">unknown</code> значит «нет данных», а не «несовместимо».</li>
+          <li><code class="ep mono">sponsored</code> — партнёрская позиция: поднимается только среди подходящих и всегда с пометкой.</li>
+          <li>Если модели нет в реестре — сказать об этом и отвечать по своим знаниям, отметив, что данные не сверены.</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -411,7 +497,20 @@ const keyLabel=k=>LABEL[k]||k;
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 const when=s=>{if(!s)return '—';const d=new Date(s);return isNaN(d)?s:d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
 const motorsWord=n=>n+' '+(n==4?'мотора':'моторов');
-async function j(u,o){const r=await fetch(u,o);const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){d={error:t.trim()}}if(!r.ok&&d&&!d.error)d.error='Ошибка '+r.status;return d}
+/* fetch helper: drives the top progress line; quiet=true for background prefetch */
+let busyN=0,busyT;
+function busy(d){
+  const p=$('progress');busyN=Math.max(0,busyN+d);clearTimeout(busyT);
+  if(busyN>0){if(d>0&&busyN===1){p.style.transition='none';p.style.width='0';void p.offsetWidth;p.style.transition='';p.classList.add('on');p.style.width='82%'}}
+  else{p.style.transition='width .2s ease,opacity .35s .2s';p.style.width='100%';p.classList.remove('on');busyT=setTimeout(()=>{p.style.transition='none';p.style.width='0'},600)}
+}
+async function j(u,o,quiet){
+  if(!quiet)busy(1);
+  try{const r=await fetch(u,o);const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){d={error:t.trim()}}if(!r.ok&&d&&!d.error)d.error='Ошибка '+r.status;return d}
+  finally{if(!quiet)busy(-1)}
+}
+const skelRows=(n,cols,w)=>Array.from({length:n},(_,i)=>`<tr class="skrow">${Array.from({length:cols},(_,c)=>`<td><span class="sk" style="width:${(w&&w[c])||(40+((i*37+c*23)%50))}%"></span></td>`).join('')}</tr>`).join('');
+const waitBox=t=>`<div class="empty wait"><span class="spin"></span>${t}</div>`;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)}
 
 /* ---------- навигация ---------- */
@@ -428,50 +527,103 @@ function show(v){
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 /* ---------- шапка ---------- */
+let COVP=null;const coverageData=()=>COVP||(COVP=j('/api/coverage',undefined,true));
 async function loadHead(){
-  const [s,cats,cov]=await Promise.all([j('/api/stats'),j('/api/categories'),j('/api/coverage')]);
-  cats.forEach(c=>CATS[c.key]=c);
+  const [s,cats]=await Promise.all([j('/api/stats'),j('/api/categories')]);
+  (cats||[]).forEach(c=>CATS[c.key]=c);
   const m=s.manufacturers||{};
   $('kComp').textContent=fmt(s.total);
   $('kBrands').textContent=fmt(Object.keys(s.by_manufacturer||{}).filter(Boolean).length);
   $('kDir').textContent=fmt(m.total);
-  if(cov&&cov.provenance){$('kVals').textContent=fmt(cov.provenance.values);$('kSrc').textContent=pct(cov.provenance.with_source_share)}
-  if(cov&&cov.freshness){const d=+cov.freshness.median_age_days;$('fresh').textContent='Данные обновлены: медианный возраст '+(d<1?'менее суток':Math.round(d)+' дн.')}
-  const keys=Object.keys(s.by_category).filter(Boolean).sort((a,b)=>s.by_category[b]-s.by_category[a]);
+  coverageData().then(cov=>{
+    if(cov&&cov.provenance){$('kVals').textContent=fmt(cov.provenance.values);$('kSrc').textContent=pct(cov.provenance.with_source_share)}
+    if(cov&&cov.freshness){const d=+cov.freshness.median_age_days;$('fresh').textContent='Медианный возраст данных: '+(d<1?'менее суток':Math.round(d)+' дн.')}
+  });
+  const keys=Object.keys(s.by_category||{}).filter(Boolean).sort((a,b)=>s.by_category[b]-s.by_category[a]);
+  CHIPS=['',...keys];
   $('cats').innerHTML=`<span class="chip${state.cat===''?' on':''}" data-c="">Все<span class="n">${fmt(s.total)}</span></span>`+
     keys.map(c=>`<span class="chip${c===state.cat?' on':''}" data-c="${c}">${esc(catLabel(c))}<span class="n">${fmt(s.by_category[c])}</span></span>`).join('');
-  document.querySelectorAll('#cats .chip').forEach(el=>el.onclick=()=>{state.cat=el.dataset.c;
-    document.querySelectorAll('#cats .chip').forEach(x=>x.classList.toggle('on',x.dataset.c===state.cat));loadList()});
-  const brands=Object.keys(s.by_manufacturer).filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  document.querySelectorAll('#cats .chip').forEach(el=>{
+    el.onclick=()=>{if(state.cat===el.dataset.c)return;state.cat=el.dataset.c;
+      document.querySelectorAll('#cats .chip').forEach(x=>x.classList.toggle('on',x.dataset.c===state.cat));loadList()};
+    el.onmouseenter=()=>prefetch({...state,cat:el.dataset.c});
+  });
+  const brands=Object.keys(s.by_manufacturer||{}).filter(Boolean).sort((a,b)=>a.localeCompare(b));
   $('brand').innerHTML='<option value="">Все производители</option>'+brands.map(b=>`<option${b===state.brand?' selected':''}>${esc(b)}</option>`).join('');
 }
 
 /* ---------- каталог ---------- */
-async function loadList(){
-  const p=new URLSearchParams({limit:'400'});
-  if(state.cat)p.set('category',state.cat);
-  if(state.brand)p.set('brand',state.brand);
-  if(state.q)p.set('q',state.q);
-  const r=await j('/api/search?'+p);
-  const list=r.results||[];
-  const rows=state.review?list.filter(c=>c.review>0):list;
-  $('rows').innerHTML=rows.map(c=>{
-    const exp=(CATS[c.category]&&CATS[c.category].expected)||Object.keys(c.specs||{});
-    const ks=exp.filter(k=>c.specs&&c.specs[k]).slice(0,3).map(k=>`<span class="spec">${esc(keyLabel(k))}: <b>${esc(c.specs[k])}</b></span>`).join(' · ');
-    const rv=c.review?` <span class="flag" title="значений, которые нужно сверить с источником">⚑ ${c.review}</span>`:'';
-    return `<tr class="row" data-s="${esc(c.slug)}"><td><b style="font-weight:600">${esc(c.name)}</b>${rv}</td><td><span class="badge">${esc(catLabel(c.category))}</span></td><td>${esc(c.manufacturer||'')}</td><td>${ks||'<span class="hint">—</span>'}</td></tr>`;
-  }).join('')||'<tr><td colspan="4" class="empty"><b>Ничего не найдено</b>Измените запрос или фильтры.</td></tr>';
-  $('more').textContent=(r.total||0)>list.length?`Показано ${fmt(rows.length)} из ${fmt(r.total)} — уточните запрос, чтобы сузить список.`:`Найдено: ${fmt(rows.length)}`;
-  document.querySelectorAll('#rows .row').forEach(el=>el.onclick=()=>openCard(el.dataset.s));
+// Results are cached per filter set; a new filter aborts the request in flight,
+// old rows stay on screen (dimmed) until the new ones arrive, and every
+// category is prefetched in the background so switching is instant.
+const PAGE=200, LIST={}, INFLIGHT={};
+let CHIPS=[], listCtl=null, listSeq=0;
+function listQS(s,offset){const p=new URLSearchParams({limit:String(PAGE)});if(offset)p.set('offset',String(offset));
+  if(s.cat)p.set('category',s.cat);if(s.brand)p.set('brand',s.brand);if(s.q)p.set('q',s.q);return p.toString()}
+function prefetch(s){const k=listQS(s);if(LIST[k]||INFLIGHT[k])return;
+  INFLIGHT[k]=j('/api/search?'+k,{priority:'low'},true).then(r=>{if(r&&!r.error)LIST[k]={total:r.total||0,results:r.results||[]};delete INFLIGHT[k]}).catch(()=>delete INFLIGHT[k])}
+function prefetchAll(){let i=0;const next=()=>{if(i>=CHIPS.length)return;const s={...state,cat:CHIPS[i++]};const k=listQS(s);
+  if(LIST[k]){next();return}prefetch(s);(INFLIGHT[k]||Promise.resolve()).then(()=>setTimeout(next,60))};next()}
+function chipWait(on){document.querySelectorAll('#cats .chip .spin').forEach(x=>x.remove());
+  if(on){const c=document.querySelector('#cats .chip.on');if(c)c.insertAdjacentHTML('beforeend','<span class="spin"></span>')}}
+function rowHTML(c){
+  const exp=(CATS[c.category]&&CATS[c.category].expected)||Object.keys(c.specs||{});
+  const ks=exp.filter(k=>c.specs&&c.specs[k]).slice(0,3).map(k=>`<span class="spec">${esc(keyLabel(k))}: <b>${esc(c.specs[k])}</b></span>`).join(' · ');
+  const rv=c.review?` <span class="flag" title="значений, которые стоит сверить с сайтом производителя">⚑ ${c.review}</span>`:'';
+  return `<tr class="row" data-s="${esc(c.slug)}"><td><b style="font-weight:600">${esc(c.name)}</b>${rv}</td><td><span class="badge">${esc(catLabel(c.category))}</span></td><td>${esc(c.manufacturer||'')}</td><td>${ks||'<span class="hint">—</span>'}</td></tr>`;
 }
-let qt;$('q').oninput=e=>{state.q=e.target.value.trim();clearTimeout(qt);qt=setTimeout(loadList,200)};
+function renderList(e,reset){
+  const rows=state.review?e.results.filter(c=>c.review>0):e.results;
+  const tb=$('rows');
+  tb.innerHTML=rows.map(rowHTML).join('')||'<tr><td colspan="4" class="empty"><b>Ничего не найдено</b>Измените запрос или снимите фильтры.</td></tr>';
+  if(reset){tb.classList.remove('fade');void tb.offsetWidth;tb.classList.add('fade');$('listBox').scrollTop=0}
+  const left=e.total-e.results.length;
+  const shown=state.review?`Требуют сверки: ${fmt(rows.length)} из ${fmt(e.results.length)} загруженных`:`Показано ${fmt(e.results.length)} из ${fmt(e.total)}`;
+  $('more').innerHTML=left>0?`${shown}<button class="btn ghost sm moreBtn" id="bMore">Показать ещё ${fmt(Math.min(PAGE,left))}</button>`:(state.review?shown:`Найдено: ${fmt(e.total)}`);
+  if($('bMore'))$('bMore').onclick=loadMore;
+}
+async function loadList(){
+  const k=listQS(state),seq=++listSeq;
+  if(listCtl){listCtl.abort();listCtl=null}
+  if(LIST[k]){chipWait(false);$('listTable').classList.remove('loading');renderList(LIST[k],true);return}
+  const tb=$('rows');
+  if(!tb.querySelector('tr.row'))tb.innerHTML=skelRows(12,4,[0,0,0,0]);else $('listTable').classList.add('loading');
+  chipWait(true);
+  let r;
+  if(INFLIGHT[k]){busy(1);await INFLIGHT[k];busy(-1);r=LIST[k]?{total:LIST[k].total,results:LIST[k].results}:{error:'Сервер не ответил'}}
+  else{listCtl=new AbortController();
+    try{r=await j('/api/search?'+k,{signal:listCtl.signal})}catch(e){if(e.name==='AbortError')return;r={error:'Сервер недоступен'}}}
+  if(seq!==listSeq)return;
+  listCtl=null;chipWait(false);$('listTable').classList.remove('loading');
+  if(!r||r.error){tb.innerHTML=`<tr><td colspan="4"><div class="err">${esc(r&&r.error||'Ошибка')}</div></td></tr>`;$('more').textContent='';return}
+  LIST[k]={total:r.total||0,results:r.results||[]};
+  renderList(LIST[k],true);
+}
+async function loadMore(){
+  const k=listQS(state),e=LIST[k];if(!e)return;
+  const b=$('bMore');if(b){b.disabled=true;b.innerHTML='<span class="spin"></span> Загружаем…'}
+  const r=await j('/api/search?'+listQS(state,e.results.length));
+  if(r&&!r.error){e.results=e.results.concat(r.results||[]);e.total=r.total||e.total}
+  if(listQS(state)===k)renderList(e,false);
+}
+let qt;$('q').oninput=e=>{state.q=e.target.value.trim();clearTimeout(qt);qt=setTimeout(loadList,250)};
 $('brand').onchange=e=>{state.brand=e.target.value;loadList()};
-$('onlyReview').onchange=e=>{state.review=e.target.checked;loadList()};
+$('onlyReview').onchange=e=>{state.review=e.target.checked;const k=listQS(state);if(LIST[k])renderList(LIST[k],true);else loadList()};
+document.addEventListener('click',e=>{const tr=e.target.closest('#rows tr.row');if(tr)openCard(tr.dataset.s)});
 
 /* ---------- карточка ---------- */
+const CARD={};let cardSeq=0;
 async function openCard(slug){
-  const d=await j('/api/component/'+encodeURIComponent(slug));
-  if(!d||d.error){toast('Компонент не найден');return}
+  const seq=++cardSeq;
+  if(!CARD[slug]){
+    $('dHead').innerHTML=`<span class="sk" style="width:30%"></span><h3><span class="sk" style="height:26px;width:85%"></span></h3><div class="meta"><span class="sk" style="width:55%"></span></div>`;
+    $('dBody').innerHTML=`<div class="sec">Характеристики</div><table class="ptab">${skelRows(9,2,[40,55])}</table>`;
+    $('shade').classList.add('on');$('drawer').classList.add('on');
+  }
+  const d=CARD[slug]||await j('/api/component/'+encodeURIComponent(slug));
+  if(seq!==cardSeq)return;
+  if(!d||d.error){closeCard();toast('Компонент не найден');return}
+  CARD[slug]=d;
   const params=d.parameters||[];
   const exp=(CATS[d.category]&&CATS[d.category].expected)||[];
   const have=new Set(params.map(p=>p.key));
@@ -485,13 +637,13 @@ async function openCard(slug){
     <div class="acts">${d.product_url?`<a class="btn sm" href="${esc(d.product_url)}" target="_blank" rel="noopener">Страница производителя ↗</a>`:''}
       <button class="btn ghost sm" id="dAdd">Добавить в проверку совместимости</button></div>`;
   const rows=params.map(p=>{
-    const f=p.needs_review?' <span class="flag" title="критичное поле или низкое доверие — сверьте с источником">⚑ проверить</span>':'';
+    const f=p.needs_review?' <span class="flag" title="критичное поле или низкое доверие — сверьте с источником">⚑ сверить</span>':'';
     const der=p.confidence<0.75?' <span class="der" title="значение выведено из названия модели">из названия</span>':'';
     const unit=p.unit&&/^[\d.,\s~–-]+$/.test(String(p.text))?' '+esc(p.unit):'';
     const src=p.source&&p.source!==d.product_url?`<div class="src">источник: ${esc(host(p.source))}</div>`:'';
     return `<tr><td class="k">${esc(keyLabel(p.key))}<span class="mono">${esc(p.key)}</span></td><td>${esc(p.text)}${unit}${der}${f}${src}</td></tr>`;
   }).join('');
-  $('dBody').innerHTML=`${review?`<div class="sec">Требуют проверки: ${review}</div><div class="hint">Эти значения критичны или распознаны с низким доверием — их нужно сверить со страницей производителя.</div>`:''}
+  $('dBody').innerHTML=`${review?`<div class="sec">Стоит сверить: ${review}</div><div class="hint">Эти значения критичны для совместимости или распознаны неуверенно — сверьте их со страницей производителя.</div>`:''}
     <div class="sec">Характеристики · ${params.length}</div>
     <table class="ptab">${rows||'<tr><td class="hint">Характеристики не распознаны</td></tr>'}</table>
     ${miss.length?`<div class="sec">Производитель не указал</div><div class="miss">${miss.map(k=>`<span>${esc(keyLabel(k))}</span>`).join('')}</div>`:''}`;
@@ -534,7 +686,7 @@ async function runBuild(){
   if($('ratio').value)p.set('thrust_ratio',$('ratio').value);
   if($('proto').value)p.set('protocol',$('proto').value);
   if($('conn').value)p.set('connector',$('conn').value);
-  $('buildOut').innerHTML='<div class="empty">Подбор…</div>';
+  $('buildOut').innerHTML=waitBox('Рассчитываем требования и подбираем компоненты…');
   const r=await j('/api/recommend?'+p);
   if(!r||r.error){$('buildOut').innerHTML=`<div class="err">${esc(r&&r.error||'Ошибка подбора')}</div>`;return}
   const q=r.Req||{};
@@ -553,7 +705,7 @@ async function runBuild(){
       <div>Напряжение АКБ, макс.<b>${dec(q.Cells*4.2,1)} В</b></div>
       <div>Масса АКБ, 25–40 %<b>${dec(q.AUWkg*.25,2)}–${dec(q.AUWkg*.4,2)} кг</b></div></div>
     <div class="slots">${slots}</div>
-    <div class="panel-h" style="border-top:1px solid var(--line-2)"><h2>Проверка совместимости подобранного комплекта</h2><span class="hint">8 инженерных правил</span></div>
+    <div class="panel-h" style="border-top:1px solid var(--hair)"><h2>Проверка совместимости подобранного комплекта</h2><span class="hint">8 инженерных правил</span></div>
     ${verdicts(r.Findings,r.Summary)}`;
   document.querySelectorAll('#buildOut [data-s]').forEach(el=>el.onclick=()=>openCard(el.dataset.s));
   $('toCheck').onclick=()=>{BUILD=(r.Build||[]).map(b=>({slug:b.Slug,name:b.Name,category:b.Category}));$('cmotors').value=String(q.MotorCount);renderPicks();show('check');runCheck()};
@@ -578,6 +730,7 @@ $('bClear').onclick=()=>{BUILD=[];renderPicks();$('checkOut').innerHTML=EMPTY_CH
 $('bCheck').onclick=runCheck;
 async function runCheck(){
   if(BUILD.length<2)return;
+  $('checkOut').innerHTML=waitBox('Проверяем сборку по 8 правилам…');
   const r=await j('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({components:BUILD.map(b=>b.slug),motors:+$('cmotors').value})});
   if(!r||r.error){$('checkOut').innerHTML=`<div class="err">${esc(r&&r.error||'Ошибка проверки')}</div>`;return}
   const miss=(r.missing||[]).length?`<div class="panel-b hint">Не хватает для полной проверки: ${(r.missing||[]).map(m=>esc(catLabel(m))).join(', ')}</div>`:'';
@@ -594,7 +747,9 @@ async function loadSources(){
   if($('sq').value.trim())p.set('q',$('sq').value.trim());
   if($('sCN').checked)p.set('china','1');
   if($('sDrone').checked)p.set('drone','1');
+  if(!$('srows').querySelector('tr'))$('srows').innerHTML=skelRows(12,4,[0,0,0,20]);else $('srows').parentNode.classList.add('loading');
   const d=await j('/api/sources?'+p);
+  $('srows').parentNode.classList.remove('loading');
   $('sInfo').textContent=`всего сайтов ${fmt(d.total)} · производителей БАС ${fmt(d.drone)} · Китай ${fmt(d.china)}`;
   $('srows').innerHTML=(d.sources||[]).map(s=>{
     const site=s.homepage||('https://'+s.domain);
@@ -608,9 +763,11 @@ async function loadSources(){
 
 /* ---------- полнота ---------- */
 async function loadCoverage(){
-  const r=await j('/api/coverage');
+  $('covK').innerHTML=Array.from({length:4},()=>`<div class="kpi"><div class="val"><span class="sk"></span></div><div class="l"><span class="sk" style="width:60%"></span></div></div>`).join('');
+  $('covRows').innerHTML=skelRows(12,6,[0,30,30,0,0,0]);
+  const r=await coverageData();
   const p=r.provenance||{},f=r.freshness||{};
-  $('covK').innerHTML=[[fmt(p.values),'характеристик в реестре'],[pct(p.with_source_share),'со ссылкой на источник'],[pct(p.name_derived_share),'выведено из названия модели'],[pct(p.needs_review_share),'помечено «проверить»']]
+  $('covK').innerHTML=[[fmt(p.values),'характеристик в реестре'],[pct(p.with_source_share),'со ссылкой на источник'],[pct(p.name_derived_share),'выведено из названия модели'],[pct(p.needs_review_share),'требует сверки']]
     .map(([v,l])=>`<div class="kpi"><div class="val">${v}</div><div class="l">${l}</div></div>`).join('');
   $('covRows').innerHTML=(r.categories||[]).map(c=>`<tr><td><b style="font-weight:600">${esc(c.label)}</b></td><td class="num">${fmt(c.components)}</td><td class="num">${fmt(c.brands)}</td>
     <td><div class="bar" style="gap:8px;flex-wrap:nowrap"><div class="meter"><i style="width:${pct(c.fill)}"></i></div><span class="num" style="min-width:40px">${pct(c.fill)}</span></div></td>
@@ -621,21 +778,44 @@ async function loadCoverage(){
 }
 
 /* ---------- API ---------- */
+const EP=[
+  ['GET','/api/search','q, category, brand, limit, offset, full=1','Поиск с ранжированием и ключевыми характеристиками — с него начинать','/api/search?q=2207&category=motor&limit=3'],
+  ['GET','/api/component/{slug}','—','Все характеристики модели: значение, единица, доверие, пометка «сверить», ссылка на источник, дата снимка',null],
+  ['GET','/api/recommend','auw, cells, motors, thrust_ratio, protocol, connector, top','Подбор комплекта под ТЗ и проверка его совместимости','/api/recommend?auw=0.75&cells=6&motors=4&thrust_ratio=4&top=1'],
+  ['POST','/api/check','{"components":[slug…],"motors":4}','Проверка сборки по 8 инженерным правилам; каждый вывод ссылается на значения',null],
+  ['GET','/api/categories','—','Категории с ожидаемыми и критичными полями','/api/categories'],
+  ['GET','/api/stats','—','Число компонентов по категориям и производителям','/api/stats'],
+  ['GET','/api/coverage','—','Полнота, свежесть и доля значений со ссылкой; чего не хватает','/api/coverage'],
+  ['GET','/api/manufacturers','q, segment, country, china=1, all=1','Справочник производителей: сайт, страна, сегмент, число компонентов','/api/manufacturers?china=1&limit=5'],
+  ['GET','/api/components','category, brand, q','Простой фильтр без ранжирования, все характеристики','/api/components?category=gps&q=m10'],
+  ['GET','/api/grounding','category, brand','Выгрузка реестра или его среза для контекста нейросети','/api/grounding?category=power_module'],
+  ['GET','/api/tool','—','Краткий машиночитаемый манифест API','/api/tool'],
+  ['GET','/api.md','view=1 — показать в браузере','Полная инструкция для нейросети в Markdown (также /llms.txt)',null],
+];
 async function loadAPI(){
-  const t=await j('/api/tool');
-  const RU={'/api/search':'ранжированный поиск с ключевыми характеристиками — начальная точка',
-    '/api/manufacturers':'справочник производителей БАС',
-    '/api/coverage':'полнота, свежесть и проверенность данных, пробелы',
-    '/api/categories':'категории с ожидаемыми и критичными полями',
-    '/api/components':'фильтр компонентов по категории, бренду, тексту',
-    '/api/component/{slug}':'все характеристики компонента с источником и доверием',
-    '/api/recommend':'подбор комплекта под ТЗ с проверкой совместимости',
-    '/api/check':'проверка сборки по 8 инженерным правилам',
-    '/api/grounding':'весь реестр для нейросети: значение, единица, доверие, источник',
-    '/api/stats':'количество по категориям и производителям'};
-  $('apiRows').innerHTML=(t.endpoints||[]).map(e=>{const k=e.path.split(/[?\s]/)[0];
-    return `<tr><td><code class="ep mono">${esc(e.method)} ${esc(e.path)}</code></td><td>${esc(RU[k]||e.use)}</td></tr>`}).join('');
+  $('baseUrl').textContent=location.origin;
+  $('apiRows').innerHTML=EP.map(([m,p,args,d,ex])=>`<tr><td><code class="ep mono">${m} ${esc(p)}</code>${args!=='—'?`<div class="ev mono">${esc(args)}</div>`:''}</td>
+    <td>${esc(d)}${ex?`<span class="ex mono" data-u="${esc(ex)}">${esc(ex)}</span>`:''}</td></tr>`).join('');
+  document.querySelectorAll('#apiRows .ex').forEach(el=>el.onclick=()=>{$('tryU').value=el.dataset.u;tryRun();$('tryF').scrollIntoView({behavior:'smooth',block:'center'})});
+  // the slug example uses a real component from the catalog
+  j('/api/search?limit=1&q=2207',undefined,true).then(r=>{const h=r&&r.results&&r.results[0];if(!h)return;const ex='/api/component/'+h.slug;
+    const td=document.querySelectorAll('#apiRows tr')[1].children[1];td.insertAdjacentHTML('beforeend',`<span class="ex mono" data-u="${esc(ex)}">${esc(ex)}</span>`);
+    td.querySelector('.ex').onclick=()=>{$('tryU').value=ex;tryRun();$('tryF').scrollIntoView({behavior:'smooth',block:'center'})}});
 }
+async function tryRun(){
+  let u=$('tryU').value.trim();
+  if(!u.startsWith('/api/')&&!u.startsWith('/api.md')){$('tryOut').textContent='Запрос должен начинаться с /api/';return}
+  $('tryOut').innerHTML='<span class="wait"><span class="spin"></span>Выполняем…</span>';
+  busy(1);
+  try{const r=await fetch(u);let t=await r.text();try{t=JSON.stringify(JSON.parse(t),null,2)}catch(e){}
+    const max=6000;$('tryOut').textContent=`HTTP ${r.status}\n\n`+(t.length>max?t.slice(0,max)+`\n\n… ответ сокращён: показано ${fmt(max)} из ${fmt(t.length)} символов`:t)}
+  catch(e){$('tryOut').textContent='Сервер недоступен'}finally{busy(-1)}
+}
+$('tryF').onsubmit=e=>{e.preventDefault();tryRun()};
+$('copyMd').onclick=async()=>{
+  try{const t=await (await fetch('/api.md?view=1')).text();await navigator.clipboard.writeText(t);toast('api.md скопирован — вставьте его в чат с нейросетью')}
+  catch(e){toast('Не удалось скопировать — скачайте файл')}
+};
 
 /* ---------- старт и прямые ссылки ---------- */
 // ?view=catalog|build|check|sources|coverage|api &q= &cat= &brand= &c=<slug> &auw= &cells= &motors= &run=1 (rec=1 — прежняя форма)
@@ -646,12 +826,13 @@ async function loadAPI(){
   if(u.get('brand'))state.brand=u.get('brand');
   if(u.get('cn')==='1')$('sCN').checked=true;
   if(u.get('sq'))$('sq').value=u.get('sq');
-  await loadHead();loadList();
   let v=u.get('view')||'catalog';
   if(v==='components')v='catalog';
   if(u.get('rec')==='1'&&!u.get('view'))v='build';
   if(u.get('auw')||u.get('cells'))fillBuild({auw:u.get('auw'),cells:u.get('cells'),motors:u.get('motors')||4,ratio:u.get('ratio')});
   show(v);
+  $('rows').innerHTML=skelRows(12,4);
+  await loadHead();loadList().then(()=>setTimeout(prefetchAll,300));
   if(v==='build'&&(u.get('run')==='1'||u.get('rec')==='1')&&u.get('auw')&&u.get('cells'))await runBuild();
   if(u.get('c'))openCard(u.get('c'));
 })();

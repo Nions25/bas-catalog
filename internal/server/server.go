@@ -7,7 +7,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -41,6 +40,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/categories", s.categories)
 	mux.HandleFunc("/api/coverage", s.coverage)
 	mux.HandleFunc("/api/tool", s.tool)
+	mux.HandleFunc("/api.md", s.apiMD)
+	mux.HandleFunc("/llms.txt", s.apiMD)
 	return mux
 }
 
@@ -135,31 +136,14 @@ func matchesQuery(c compactComponent, q string) bool {
 
 func (s *Server) component(w http.ResponseWriter, r *http.Request) {
 	slug := strings.TrimPrefix(r.URL.Path, "/api/component/")
-	c, err := s.st.FindComponent(slug)
-	if err != nil || c == nil {
+	// api.Get is shared with MCP, so both transports return the same record
+	// (including missing_expected).
+	d, err := api.Get(s.st, slug)
+	if err != nil || d == nil {
 		http.Error(w, "not found", 404)
 		return
 	}
-	canon, _ := s.st.ComponentCanon(c.Slug)
-	fetchedAt, _ := s.st.RevisionMeta(c.ID)
-	keys := make([]string, 0, len(canon))
-	for k := range canon {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	params := make([]map[string]any, 0, len(keys))
-	for _, k := range keys {
-		p := canon[k]
-		params = append(params, map[string]any{
-			"key": k, "text": p.Text, "unit": p.Unit, "low": p.Low, "high": p.High,
-			"confidence": p.Confidence, "needs_review": p.NeedsReview, "source": p.Source,
-		})
-	}
-	writeJSON(w, map[string]any{
-		"slug": c.Slug, "name": c.Name, "manufacturer": c.Manufacturer,
-		"category": c.Category, "product_url": c.ProductURL, "fetched_at": fetchedAt,
-		"parameters": params,
-	})
+	writeJSON(w, d)
 }
 
 func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
@@ -177,7 +161,7 @@ func atoi(s string) int { n, _ := strconv.Atoi(s); return n }
 func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	res, err := api.Search(s.st, api.SearchReq{Query: q.Get("q"), Category: q.Get("category"),
-		Brand: q.Get("brand"), Limit: atoi(q.Get("limit")), Full: q.Get("full") == "1"})
+		Brand: q.Get("brand"), Limit: atoi(q.Get("limit")), Offset: atoi(q.Get("offset")), Full: q.Get("full") == "1"})
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
@@ -306,7 +290,7 @@ func (s *Server) tool(w http.ResponseWriter, r *http.Request) {
 			"guessing component specs.",
 		"mcp": "run `catalog mcp -db <db>` for a stdio MCP server with the same tools",
 		"endpoints": []map[string]string{
-			{"method": "GET", "path": "/api/search?q=&category=&brand=&limit=&full=1", "use": "ranked search with key specs (start here)"},
+			{"method": "GET", "path": "/api/search?q=&category=&brand=&limit=&offset=&full=1", "use": "ranked search with key specs (start here)"},
 			{"method": "GET", "path": "/api/manufacturers?q=&segment=&country=&all=1", "use": "drone manufacturer directory (sponsored entries flagged)"},
 			{"method": "GET", "path": "/api/coverage", "use": "how complete, fresh and verified the catalog is, and its gaps"},
 			{"method": "GET", "path": "/api/categories", "use": "taxonomy with expected and critical specs"},
@@ -316,6 +300,7 @@ func (s *Server) tool(w http.ResponseWriter, r *http.Request) {
 			{"method": "POST", "path": "/api/check {components:[slug],motors}", "use": "run deterministic compatibility rules on a build"},
 			{"method": "GET", "path": "/api/grounding", "use": "whole catalog as a grounding payload (specs+unit+confidence+source)"},
 			{"method": "GET", "path": "/api/stats", "use": "counts by category and manufacturer"},
+			{"method": "GET", "path": "/api.md", "use": "full human/LLM-readable API guide in Markdown (also /llms.txt)"},
 		},
 		"notes": "Every value carries a source URL and a needs_review flag; never present a " +
 			"needs_review value as verified. Compatibility verdicts are deterministic and traceable.",

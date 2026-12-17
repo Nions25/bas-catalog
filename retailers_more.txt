@@ -1,0 +1,12 @@
+# Крупные FPV/дрон-магазины с открытым API витрины. Для: catalog bulk -sites retailers_more.txt
+# Производитель берётся из названия товара, а не из имени магазина.
+https://pyrodrone.com
+https://www.racedayquads.com
+https://www.rotorriot.com
+https://www.fpvcycle.com
+https://nexusfpv.com
+https://myfpvstore.com
+https://www.dronenodes.com
+https://www.unmannedtechshop.co.uk
+https://www.readymaderc.com
+https://diatone.us

@@ -8,8 +8,8 @@
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-без_cgo-003B57?logo=sqlite&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-сервер-111111)
-![Компонентов](https://img.shields.io/badge/компонентов-9_400%2B-C8102E)
-![Производителей](https://img.shields.io/badge/производителей-90%2B-C8102E)
+![Компонентов](https://img.shields.io/badge/компонентов-11_800%2B-C8102E)
+![Производителей](https://img.shields.io/badge/производителей-100%2B-C8102E)
 
 </div>
 

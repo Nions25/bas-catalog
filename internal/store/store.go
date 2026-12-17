@@ -44,7 +44,10 @@ CREATE TABLE IF NOT EXISTS sources (
 CREATE INDEX IF NOT EXISTS ix_src_region ON sources(region);
 CREATE INDEX IF NOT EXISTS ix_src_china ON sources(china);`
 
-type Store struct{ db *sql.DB }
+type Store struct {
+	db    *sql.DB
+	cache *readCache // nil unless EnableReadCache (serve mode)
+}
 
 func Open(path string) (*Store, error) {
 	// Pragmas in the DSN apply to every pooled connection; a plain Exec would set
@@ -68,7 +71,7 @@ func Open(path string) (*Store, error) {
 	if _, err := db.Exec(ddl); err != nil {
 		return nil, err
 	}
-	st := &Store{db}
+	st := &Store{db: db}
 	if err := st.migrate(); err != nil {
 		return nil, err
 	}
@@ -337,6 +340,9 @@ func (s *Store) RevisionMeta(compID int64) (string, string) {
 
 // ComponentCanon returns latest-revision params keyed by canon_key.
 func (s *Store) ComponentCanon(ident string) (map[string]compat.CanonParam, error) {
+	if m, ok := s.cachedCanon(ident); ok {
+		return m, nil
+	}
 	c, err := s.FindComponent(ident)
 	if err != nil || c == nil {
 		return map[string]compat.CanonParam{}, err
