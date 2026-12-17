@@ -1,0 +1,262 @@
+// Package brands is the curated directory of drone-electronics manufacturers:
+// the companies whose sites the catalog is built from. Each entry names the
+// brand, its official domain, country, market segment and the component
+// categories it makes, plus an optional start URL for the spider (a product
+// listing or sitemap). The 10k-site import gives breadth; this list gives the
+// drone-specific core, and Tag() finds more drone makers inside the import.
+package brands
+
+import (
+	"regexp"
+	"strings"
+)
+
+// Brand is one manufacturer.
+type Brand struct {
+	Name    string
+	Domain  string
+	Country string   // ISO-ish: CN, US, DE, ...
+	Segment string   // fpv | industrial | agri | power | nav | link | payload | rc
+	Cats    []string // component categories it makes
+	Start   string   // spider start (listing page or sitemap), optional
+}
+
+func b(name, domain, country, segment, cats string, start ...string) Brand {
+	s := ""
+	if len(start) > 0 {
+		s = start[0]
+	}
+	return Brand{name, domain, country, segment, strings.Fields(cats), s}
+}
+
+// All is the curated list. Domains are official manufacturer sites.
+var All = []Brand{
+	// --- propulsion: motors / ESC / props (China) ---
+	b("T-Motor", "tmotor.com", "CN", "industrial", "motor esc propeller fc", "https://store.tmotor.com/sitemap.xml"),
+	// --- added for store-API import (own shops of manufacturers) ---
+	b("NewBeeDrone", "newbeedrone.com", "US", "fpv", "motor fc frame drone"),
+	b("Rekon FPV", "rekonfpv.com", "US", "fpv", "frame drone"),
+	b("Mepsking", "mepsking.com", "CN", "fpv", "motor esc fc"),
+	b("Ovonic", "ovonicshop.com", "CN", "power", "battery"),
+	b("Sub250", "sub250.com", "CN", "fpv", "frame drone"),
+	b("RCINPOWER", "rcinpower.com", "CN", "fpv", "motor"),
+	b("FlyFishRC", "flyfishrc.com", "CN", "fpv", "frame drone"),
+	b("DarwinFPV", "darwinfpv.com", "CN", "fpv", "drone frame fc"),
+	b("HDZero (shop)", "hd-zero.com", "US", "fpv", "vtx camera"),
+	b("EMAX USA", "emax-usa.com", "US", "fpv", "motor esc drone"),
+	b("ARK Electronics", "arkelectron.com", "US", "nav", "fc esc gps"),
+	b("Emlid", "emlid.com", "LV", "nav", "gps"),
+	b("Drotek", "drotek.com", "FR", "nav", "gps fc"),
+	b("AtomRC", "atomrc.com", "CN", "fpv", "frame drone"),
+	b("HEEWING", "heewing.com", "CN", "fpv", "frame drone"),
+	b("Sonicmodell", "sonicmodell.com", "CN", "fpv", "frame"),
+	b("Makerfire", "makerfire.com", "CN", "fpv", "drone"),
+	b("Eachine", "eachine.com", "CN", "fpv", "drone camera vtx"),
+	b("Tarot", "tarotrc.com", "CN", "industrial", "frame motor"),
+	b("FETtec", "fettec.net", "DE", "fpv", "esc fc"),
+	b("Aocoda-RC", "aocoda-rc.com", "CN", "fpv", "fc esc"),
+	b("Hobbywing", "hobbywing.com", "CN", "industrial", "esc motor propeller power_module", "https://www.hobbywing.com/en/sitemap.xml"),
+	b("SunnySky", "rcsunnysky.com", "CN", "fpv", "motor"),
+	b("BrotherHobby", "brotherhobby.com", "CN", "fpv", "motor"),
+	b("MAD Motor", "mad-motor.com", "CN", "industrial", "motor esc propeller"),
+	b("Dualsky", "dualsky.com", "CN", "rc", "motor esc battery"),
+	b("Flycolor", "flycolor.net", "CN", "fpv", "esc"),
+	b("Gemfan", "gemfanhobby.com", "CN", "fpv", "propeller"),
+	b("HQProp", "hqprop.com", "CN", "fpv", "propeller"),
+	b("DALPROP", "dalprop.com", "CN", "fpv", "propeller"),
+	b("Axisflying", "axisflying.com", "CN", "fpv", "motor frame"),
+	b("Readytosky", "readytosky.com", "CN", "fpv", "motor esc fc frame"),
+	// --- FPV electronics (China) ---
+	b("iFlight", "iflight.com", "CN", "fpv", "motor fc esc frame", "https://shop.iflight.com/sitemap.xml"),
+	b("Foxeer", "foxeer.com", "CN", "fpv", "fc esc gps rx"),
+	b("RunCam", "runcam.com", "CN", "payload", "camera"),
+	b("Caddx / Walksnail", "caddxfpv.com", "CN", "payload", "camera vtx"),
+	b("BetaFPV", "betafpv.com", "CN", "fpv", "fc esc motor rx frame battery", "https://betafpv.com/sitemap.xml"),
+	b("Diatone", "diatone.us", "CN", "fpv", "fc esc frame"),
+	b("SpeedyBee", "speedybee.com", "CN", "fpv", "fc esc", "https://www.speedybee.com/sitemap.xml"),
+	b("Holybro", "holybro.com", "CN", "industrial", "fc gps power_module esc", "https://holybro.com/sitemap.xml"),
+	b("Matek Systems", "mateksys.com", "CN", "fpv", "fc gps power_module rx"),
+	b("Flywoo", "flywoo.net", "CN", "fpv", "fc esc motor frame"),
+	b("EMAX", "emaxmodel.com", "CN", "fpv", "motor esc fc"),
+	b("GEPRC", "geprc.com", "CN", "fpv", "fc esc motor frame", "https://geprc.com/sitemap.xml"),
+	b("HGLRC", "hglrc.com", "CN", "fpv", "fc esc motor"),
+	b("JHEMCU", "jhemcu.com", "CN", "fpv", "fc esc"),
+	b("HAKRC", "hakrc.com", "CN", "fpv", "fc esc"),
+	b("SkyStars", "skystars-rc.com", "CN", "fpv", "fc esc"),
+	b("Happymodel", "happymodel.cn", "CN", "fpv", "fc rx motor"),
+	b("RushFPV", "rushfpv.net", "CN", "fpv", "vtx fc"),
+	b("AKK", "akktek.com", "CN", "fpv", "vtx camera"),
+	// --- radio links / receivers ---
+	b("RadioMaster", "radiomasterrc.com", "CN", "rc", "rx"),
+	b("Jumper", "jumper.xyz", "CN", "rc", "rx"),
+	b("FrSky", "frsky-rc.com", "CN", "rc", "rx"),
+	b("FlySky", "flysky-cn.com", "CN", "rc", "rx"),
+	b("RadioLink", "radiolink.com.cn", "CN", "rc", "rx fc"),
+	b("Team BlackSheep", "team-blacksheep.com", "HK", "link", "rx vtx"),
+	b("ImmersionRC", "immersionrc.com", "IE", "link", "vtx rx"),
+	b("SIYI", "siyi.biz", "CN", "link", "rx payload"),
+	b("Microhard", "microhardcorp.com", "CA", "link", "link"),
+	b("Doodle Labs", "doodlelabs.com", "US", "link", "link"),
+	b("Silvus Technologies", "silvustechnologies.com", "US", "link", "link"),
+	b("RFDesign", "rfdesign.com.au", "AU", "link", "link"),
+	b("Spektrum", "spektrumrc.com", "US", "rc", "rx esc battery"),
+	b("Futaba", "futabausa.com", "JP", "rc", "rx"),
+	b("Graupner", "graupner.com", "DE", "rc", "rx esc"),
+	b("Jeti", "jetimodel.com", "CZ", "rc", "rx"),
+	// --- autopilots / navigation ---
+	b("CUAV", "cuav.net", "CN", "industrial", "fc gps power_module"),
+	b("CubePilot", "cubepilot.org", "AU", "industrial", "fc gps"),
+	b("mRobotics", "mrobotics.io", "US", "industrial", "fc gps"),
+	b("ModalAI", "modalai.com", "US", "industrial", "fc"),
+	b("Auterion", "auterion.com", "CH", "industrial", "fc"),
+	b("JIYI", "jiyiuav.com", "CN", "agri", "fc"),
+	b("Beitian", "beitian.com", "CN", "nav", "gps"),
+	b("u-blox", "u-blox.com", "CH", "nav", "gps"),
+	b("Septentrio", "septentrio.com", "BE", "nav", "gps"),
+	b("Unicore", "unicorecomm.com", "CN", "nav", "gps"),
+	b("ComNav", "comnavtech.com", "CN", "nav", "gps"),
+	b("Allystar", "allystar.com", "CN", "nav", "gps"),
+	b("Quectel", "quectel.com", "CN", "nav", "gps link"),
+	b("VectorNav", "vectornav.com", "US", "nav", "imu"),
+	b("SBG Systems", "sbg-systems.com", "FR", "nav", "imu gps"),
+	b("Benewake", "benewake.com", "CN", "nav", "rangefinder"),
+	b("LightWare", "lightwarelidar.com", "ZA", "nav", "rangefinder"),
+	b("Ainstein", "ainstein.ai", "US", "nav", "radar"),
+	b("Nanoradar", "nanoradar.cn", "CN", "nav", "radar"),
+	b("Livox", "livoxtech.com", "CN", "payload", "lidar"),
+	// --- power: batteries / chargers ---
+	b("Tattu / Grepow", "grepow.com", "CN", "power", "battery", "https://www.grepow.com/sitemap.xml"),
+	b("Tattu", "genstattu.com", "CN", "power", "battery"),
+	b("Gens Ace", "gensace.de", "CN", "power", "battery"),
+	b("CNHL", "chinahobbyline.com", "CN", "power", "battery"),
+	b("Molicel", "molicel.com", "TW", "power", "battery"),
+	b("Amprius", "amprius.com", "US", "power", "battery"),
+	b("ISDT", "isdt.co", "CN", "power", "charger"),
+	b("SkyRC", "skyrc.com", "CN", "power", "charger"),
+	b("ToolkitRC", "toolkitrc.com", "CN", "power", "charger"),
+	// --- propulsion (rest of world) ---
+	b("KDE Direct", "kdedirect.com", "US", "industrial", "motor esc propeller"),
+	b("Vertiq", "vertiq.co", "US", "industrial", "motor esc"),
+	b("ePropelled", "epropelled.com", "US", "industrial", "motor esc"),
+	b("Scorpion", "scorpionsystem.com", "HK", "rc", "motor esc"),
+	b("Kontronik", "kontronik.com", "DE", "rc", "esc motor"),
+	b("Castle Creations", "castlecreations.com", "US", "rc", "esc motor"),
+	b("APC Propellers", "apcprop.com", "US", "rc", "propeller"),
+	b("Xoar", "xoarintl.com", "TW", "industrial", "propeller"),
+	b("Mejzlik", "mejzlik.eu", "CZ", "industrial", "propeller"),
+	b("Neumotors", "neumotors.com", "US", "rc", "motor"),
+	b("maxon", "maxongroup.com", "CH", "industrial", "motor"),
+	b("Lumenier", "lumenier.com", "US", "fpv", "motor fc frame camera"),
+	// --- gimbals / payload ---
+	b("Gremsy", "gremsy.com", "VN", "payload", "gimbal"),
+	b("Viewpro", "viewprotech.com", "CN", "payload", "gimbal camera"),
+	b("Teledyne FLIR", "flir.com", "US", "payload", "camera"),
+	b("InfiRay", "infiray.com", "CN", "payload", "camera"),
+	b("Foxtech", "foxtechfpv.com", "CN", "industrial", "gimbal frame motor"),
+	// --- platforms (reference airframes) ---
+	b("DJI", "dji.com", "CN", "industrial", "motor esc propeller fc"),
+	b("Autel Robotics", "autelrobotics.com", "CN", "industrial", "platform"),
+	b("XAG", "xa.com", "CN", "agri", "platform"),
+	b("TopXGun", "topxgun.com", "CN", "agri", "platform fc"),
+	b("JOUAV", "jouav.com", "CN", "industrial", "platform"),
+	b("MMC UAV", "mmcuav.com", "CN", "industrial", "platform"),
+	b("Freefly Systems", "freeflysystems.com", "US", "industrial", "platform gimbal"),
+	b("Five33", "five33.com", "US", "fpv", "frame"),
+	b("ImpulseRC", "impulserc.com", "US", "fpv", "frame"),
+	b("Armattan", "armattanproductions.com", "CA", "fpv", "frame"),
+	b("Orqa", "orqafpv.com", "HR", "fpv", "fc esc goggles"),
+	b("HDZero", "hdzero.com", "US", "fpv", "vtx camera"),
+	// --- added from the Codex comparison (docs/06): makers the model named that
+	// the catalog did not cover yet ---
+	b("Ligpower", "ligpower.com", "CN", "industrial", "motor propeller"),
+	b("T-Hobby", "t-hobby.com", "CN", "fpv", "motor esc propeller"),
+	b("AOVOLT", "aovoltbattery.com", "CN", "agri", "battery"),
+	b("Fly-Power", "fly-power.com", "CN", "agri", "battery"),
+	b("Hilong", "hilongbattery.com", "CN", "power", "battery"),
+	b("ZTW", "ztwoem.com", "CN", "industrial", "esc"),
+	b("HIFEI", "hifei.com", "CN", "industrial", "esc"),
+	b("AAI", "aai.com.tw", "TW", "industrial", "esc"),
+	// --- Russia (education / industrial) ---
+	b("Геоскан", "geoscan.ru", "RU", "industrial", "platform"),
+	b("Коптер Экспресс (COEX)", "coex.tech", "RU", "industrial", "fc platform"),
+	b("Supercam", "supercam.aero", "RU", "industrial", "platform"),
+}
+
+// droneWords mark a site in the bulk import as drone-related.
+var droneWords = regexp.MustCompile(`(?i)(drone|uav|uas|fpv|multirotor|multicopter|quadcopter|copter|lipo|gimbal|propeller|brushless|esc\b|flight.?control|autopilot|无人机|航模|多旋翼|云台|无刷)`)
+
+// Tag reports whether a domain/brand/category text looks drone-related.
+func Tag(texts ...string) bool {
+	for _, t := range texts {
+		if t != "" && droneWords.MatchString(t) {
+			return true
+		}
+	}
+	return false
+}
+
+// ByDomain returns the curated brand for a host (suffix match), if any.
+func ByDomain(host string) (Brand, bool) {
+	host = strings.TrimPrefix(strings.ToLower(host), "www.")
+	for _, br := range All {
+		if host == br.Domain || strings.HasSuffix(host, "."+br.Domain) {
+			return br, true
+		}
+	}
+	return Brand{}, false
+}
+
+// ByName finds a curated brand by its name or by a title that starts with it
+// ("Gemfan D63 5-Blade Propellers" sold on another brand's shop → Gemfan).
+func ByName(s string) (Brand, bool) {
+	l := strings.ToLower(strings.TrimSpace(s))
+	if l == "" {
+		return Brand{}, false
+	}
+	for _, br := range All {
+		n := strings.ToLower(br.Name)
+		if i := strings.Index(n, " ("); i > 0 {
+			n = n[:i]
+		}
+		if l == n || strings.HasPrefix(l, n+" ") {
+			return br, true
+		}
+	}
+	for alias, name := range nameAliases {
+		if l == alias || strings.HasPrefix(l, alias+" ") || strings.HasPrefix(l, alias+"-") {
+			for _, br := range All {
+				if br.Name == name {
+					return br, true
+				}
+			}
+		}
+	}
+	return Brand{}, false
+}
+
+// nameAliases: how brands spell themselves in product titles and shop vendor fields.
+var nameAliases = map[string]string{
+	"tbs": "Team BlackSheep", "teamblacksheep": "Team BlackSheep",
+	"caddx": "Caddx / Walksnail", "caddxfpv": "Caddx / Walksnail", "walksnail": "Caddx / Walksnail",
+	"matek": "Matek Systems", "mateksys": "Matek Systems", "tmotor": "T-Motor", "t-motor": "T-Motor",
+	"hqprop": "HQProp", "hq prop": "HQProp", "gens ace": "Gens Ace", "gensace": "Gens Ace",
+	"cubepilot": "CubePilot", "betafpv": "BetaFPV", "iflight": "iFlight",
+	"speedybee": "SpeedyBee", "foxeer": "Foxeer", "runcam": "RunCam", "holybro": "Holybro",
+	"geprc": "GEPRC", "flywoo": "Flywoo", "diatone": "Diatone", "radiomaster": "RadioMaster",
+	"hglrc": "HGLRC", "happymodel": "Happymodel", "emax": "EMAX", "cnhl": "CNHL", "tattu": "Tattu",
+	"axisflying": "Axisflying", "axis flying": "Axisflying", "axis": "Axisflying", "brotherhobby": "BrotherHobby", "rushfpv": "RushFPV", "rush": "RushFPV",
+	"jhemcu": "JHEMCU", "hakrc": "HAKRC", "lumenier": "Lumenier", "cuav": "CUAV", "siyi": "SIYI",
+	"dji": "DJI", "frsky": "FrSky", "flysky": "FlySky", "skystars": "SkyStars",
+}
+
+// SingleCategory returns the only component category a brand makes, if it
+// makes exactly one (RunCam: cameras). Used when the title names no category,
+// so a camera with a built-in battery is not filed as a battery.
+func SingleCategory(manufacturer string) string {
+	for _, b := range All {
+		if strings.EqualFold(b.Name, manufacturer) && len(b.Cats) == 1 {
+			return b.Cats[0]
+		}
+	}
+	return ""
+}

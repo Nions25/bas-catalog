@@ -1,0 +1,17 @@
+# --- binaries ---
+/catalog
+*.exe
+*.exe~
+
+# --- local data: catalog databases are rebuilt by the crawler ---
+*.db
+*.db-shm
+*.db-wal
+*.out
+*.log
+
+# --- secrets — never commit ---
+proxy.env
+*.env
+.env
+/БАС_Комплект_Presentations_AI.pdf

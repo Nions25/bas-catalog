@@ -1,0 +1,22 @@
+Каталог: 9406 живых компонентов
+
+категория                      шт брендов  полнота  критичн.  слабые поля
+Пропеллер                    2202      32      48%       14%  blades, mount_shaft, mount_holes
+Аккумулятор                  1956      41      64%       70%  resistance
+Приёмник                     1417      30      29%        4%  rx_protocol, frequency, channels, voltage_input
+Электромотор                 1018      46      28%       14%  voltage, current, power, max_thrust, resistance, poles, prop_size
+Регулятор (ESC)               687      46      40%       36%  current_peak, voltage, protocol, connector
+Полётный контроллер           508      37      37%       16%  pwm_outputs, voltage_input, protocol, rx_protocol
+Готовый БПЛА (BNF/RTF)        497      35      37%        0%  max_thrust, rx_protocol, firmware
+Рама                          302      20      60%        0%  material
+GPS/компас                    289      35      30%       21%  interface, update_rate, compass, voltage_input
+FPV-камера                    262      23      61%       14%  voltage_input
+Видеопередатчик (VTX)         212      26      54%       36%  
+Модуль питания                 56      12      12%       14%  voltage_input, bec_output, current_sense, connector
+
+Значений характеристик: 60298 — с источником 100%, из названия модели 12%, требуют проверки 10%
+Свежесть: медианный возраст 0.1 дн., старше 90 дн.: 0 (самые новые 2026-12-17T16:21:00Z)
+Директория: 10122 сайтов, дрон-брендов 139, с компонентами 67, CN 1240
+
+Пробелы (куда краулить дальше):
+  - дрон-брендов в директории без спарсенных компонентов: 72

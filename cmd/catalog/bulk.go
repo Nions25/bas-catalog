@@ -1,0 +1,184 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+	"sync"
+
+	"bas-catalog/internal/bulk"
+	"bas-catalog/internal/crawl"
+	"bas-catalog/internal/quality"
+	"bas-catalog/internal/store"
+)
+
+// cmdBulk imports whole manufacturer catalogs through public store APIs
+// (Shopify products.json, WooCommerce Store API). Every product goes through
+// the same parser, normalizer and quality gate as crawled pages.
+func cmdBulk(args []string) {
+	fs := flag.NewFlagSet("bulk", flag.ExitOnError)
+	db := fs.String("db", "catalog.db", "SQLite path")
+	only := fs.String("only", "", "comma-separated domains (default: every drone brand in the directory)")
+	sitesFile := fs.String("sites", "", "file with extra domains/URLs, one per line (e.g. retailers)")
+	max := fs.Int("max", 0, "max products per store (0 = all)")
+	workers := fs.Int("workers", 8, "stores imported in parallel")
+	delay := fs.Float64("delay", 0.3, "politeness delay per request, seconds")
+	verbose := fs.Bool("v", false, "log every rejected product")
+	pages := fs.Bool("pages", true, "also read the product page when the API record is thin")
+	pageMin := fs.Int("page-min", 5, "read the page when fewer canonical specs than this")
+	px := addProxyFlags(fs)
+	fs.Parse(args)
+	st, err := store.Open(*db)
+	die(err)
+	defer st.Close()
+
+	// targets: domain -> verified base URL
+	status := st.SiteStatus()
+	targets := map[string]string{}
+	if *only != "" {
+		for _, d := range strings.Split(*only, ",") {
+			if d = strings.ToLower(strings.TrimSpace(d)); d != "" {
+				targets[d] = status[d][1]
+			}
+		}
+	} else {
+		for d := range st.DroneDomains() {
+			s := status[d]
+			if s[0] == "parked" || s[0] == "dead" {
+				continue
+			}
+			targets[d] = s[1]
+		}
+	}
+	if *sitesFile != "" {
+		b, err := os.ReadFile(*sitesFile)
+		die(err)
+		for _, ln := range strings.Split(string(b), "\n") {
+			ln = strings.TrimSpace(ln)
+			if ln == "" || strings.HasPrefix(ln, "#") {
+				continue
+			}
+			if h := hostOf(ln); h != "" {
+				targets[h] = ln
+			} else {
+				targets[strings.ToLower(ln)] = ""
+			}
+		}
+	}
+	var domains []string
+	for d := range targets {
+		domains = append(domains, d)
+	}
+	sort.Strings(domains)
+	trusted := st.DroneDomains()
+	fmt.Printf("bulk: %d сайтов, %d потоков\n", len(domains), *workers)
+
+	type result struct {
+		domain, base       string
+		plat               bulk.Platform
+		read, saved, rejct int
+		pages, pageAdds    int
+		reasons            map[string]int
+		err                error
+	}
+	jobs := make(chan string)
+	results := make(chan result)
+	var wg sync.WaitGroup
+	var mu sync.Mutex // serialize writes: SQLite has one writer
+	for w := 0; w < *workers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for d := range jobs {
+				r := result{domain: d, reasons: map[string]int{}}
+				f, err := px.fetcher(*delay)
+				if err != nil {
+					r.err = err
+					results <- r
+					continue
+				}
+				f.Retries = 1
+				for _, base := range bulk.Bases(d, targets[d]) {
+					if p := bulk.Detect(f, base); p != bulk.None {
+						r.base, r.plat = base, p
+						break
+					}
+				}
+				if r.plat == bulk.None {
+					results <- r
+					continue
+				}
+				f.Retries = 4 // detection is cheap to fail; a lost page mid-catalog is not
+				isTrusted := trusted[d] || crawl.Trusted(r.base, trusted)
+				_, r.err = bulk.Pages(f, r.base, r.plat, *max, func(p bulk.Product, fetchedAt string) {
+					r.read++
+					c := p.Parse(fetchedAt, r.plat)
+					// thin record whose title is a real product: read its page too
+					if *pages && bulk.NeedsPage(c, *pageMin) && quality.Assess(c.Name, "motor", 99).OK {
+						before := crawl.CanonCount(c)
+						if m, err := bulk.WithPage(f, c, p); err == nil {
+							c = m
+							r.pages++
+							if crawl.CanonCount(c) > before {
+								r.pageAdds++
+							}
+						}
+					}
+					v := quality.AssessSite(c.Name, c.Category, crawl.CanonCount(c), isTrusted)
+					if !v.OK {
+						r.rejct++
+						reason := v.Reason
+						if i := strings.Index(reason, ":"); i > 0 {
+							reason = reason[:i]
+						}
+						r.reasons[reason]++
+						if *verbose {
+							fmt.Printf("    - %s: %s\n", p.Name, v.Reason)
+						}
+						return
+					}
+					mu.Lock()
+					_, err := st.Save(c)
+					mu.Unlock()
+					if err == nil {
+						r.saved++
+					}
+				})
+				results <- r
+			}
+		}()
+	}
+	go func() {
+		for _, d := range domains {
+			jobs <- d
+		}
+		close(jobs)
+		wg.Wait()
+		close(results)
+	}()
+	total, stores, i := 0, 0, 0
+	for r := range results {
+		i++
+		switch {
+		case r.err != nil && r.read == 0:
+			fmt.Printf("[%3d/%d] %-26s ошибка: %v\n", i, len(domains), r.domain, r.err)
+		case r.plat == bulk.None:
+			fmt.Printf("[%3d/%d] %-26s нет открытого API магазина\n", i, len(domains), r.domain)
+		default:
+			stores++
+			total += r.saved
+			var rs []string
+			for k, v := range r.reasons {
+				rs = append(rs, fmt.Sprintf("%s %d", k, v))
+			}
+			sort.Strings(rs)
+			fmt.Printf("[%3d/%d] %-26s %-11s %s: товаров %d, в каталог %d, отсеяно %d, страниц дочитано %d (дали спеки %d) [%s]\n",
+				i, len(domains), r.domain, r.plat, r.base, r.read, r.saved, r.rejct, r.pages, r.pageAdds, strings.Join(rs, "; "))
+		}
+	}
+	die(st.RecountCrawled(hostOf))
+	sc := st.StatusCounts()
+	fmt.Printf("bulk готов: магазинов с API %d, сохранено %d; в каталоге живых %d\n", stores, total, sc["ok"])
+}

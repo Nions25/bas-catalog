@@ -1,0 +1,6 @@
+# Список сайтов для `catalog crawl -list testdata/seeds.example.txt`
+# Формат: URL  <TAB>  категория (категория опциональна — иначе автоклассификация)
+# Замените на реальные ссылки на страницы товаров. Пример структуры:
+https://store.tmotor.com/goods/mn5008	motor
+https://www.hobbywing.com/en/products/xrotor-40a	esc
+# https://example-manufacturer.cn/product/xxx	battery

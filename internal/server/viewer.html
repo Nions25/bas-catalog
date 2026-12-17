@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>БАС Комплект — реестр компонентов</title>
+<style>
+  /* Swiss grid — International Typographic Style: 12 columns, grotesque type,
+     flush-left / ragged-right, rules instead of boxes, one red accent. */
+  :root{
+    --bg:#E9E9E6; --paper:#F3F3F1; --white:#FAFAF8;
+    --ink:#111111; --ink-2:#2E2E2E; --mut:#6A6A66; --faint:#8E8E89;
+    --rule:#111111; --hair:#C8C8C3; --hair-2:#DCDCD7;
+    --red:#D0021B;
+    --ok:#1D7A45; --warn:#B26A00; --bad:#D0021B; --na:#8E8E89;
+    --gut:24px;
+  }
+  *{box-sizing:border-box;border-radius:0!important}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font:15px/1.45 "Helvetica Neue",Helvetica,Arial,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  a:hover{color:var(--red)}
+  .mono{font-family:Consolas,"Cascadia Mono","Courier New",monospace}
+  .wrap{max-width:1440px;margin:0 auto;padding:0 40px}
+  .g12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gut)}
+
+  /* header */
+  .top{background:var(--paper);border-bottom:2px solid var(--rule)}
+  .meta-row{display:flex;align-items:center;gap:14px;padding:16px 0 14px;border-bottom:1px solid var(--hair);font-size:13px;color:var(--mut)}
+  .mark{width:22px;height:22px;background:var(--red);flex:none}
+  .meta-row b{color:var(--ink);font-weight:700;font-size:14px;letter-spacing:.01em}
+  .meta-row .right{margin-left:auto}
+  .title-row{padding:34px 0 30px;align-items:end}
+  .title-row h1{grid-column:1 / span 8;margin:0;font-size:46px;line-height:1.02;font-weight:700;letter-spacing:-.025em}
+  .title-row p{grid-column:9 / span 4;margin:0;font-size:15px;line-height:1.45;color:var(--ink-2)}
+  .kpis{border-top:2px solid var(--rule)}
+  .kpi{grid-column:span 2;padding:14px 0 18px;border-left:1px solid var(--hair);padding-left:16px}
+  .kpi:first-child{border-left:0;padding-left:0}
+  .kpi .val{font-size:40px;line-height:1.05;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:13px;color:var(--mut);margin-top:6px}
+  .kpis .note{grid-column:span 2;padding:14px 0 18px;font-size:13px;color:var(--mut);border-left:1px solid var(--hair);padding-left:16px}
+  nav.tabs{display:flex;gap:0;border-top:1px solid var(--hair)}
+  nav.tabs button{background:none;border:0;border-top:4px solid transparent;margin-top:-1px;padding:12px 26px 14px 0;font:inherit;font-size:15px;color:var(--ink-2);cursor:pointer;text-align:left}
+  nav.tabs button i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--faint);margin-right:8px;font-size:13px}
+  nav.tabs button:hover{color:var(--ink)}
+  nav.tabs button.on{border-top-color:var(--red);color:var(--ink);font-weight:700}
+  nav.tabs button.on i{color:var(--red)}
+
+  main.wrap{padding-top:44px;padding-bottom:80px}
+  .view{display:none}.view.on{display:block}
+  .vh{margin-bottom:26px;align-items:start}
+  .vh .no{grid-column:1 / span 1;font-size:46px;line-height:1;font-weight:700;color:var(--red);letter-spacing:-.03em}
+  .vh h2{grid-column:2 / span 5;margin:0;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+  .vh p{grid-column:8 / span 5;margin:0;font-size:15px;color:var(--ink-2)}
+  .panel{background:var(--paper);border-top:2px solid var(--rule)}
+  .panel-h{display:flex;align-items:baseline;gap:14px;padding:14px 20px;border-bottom:1px solid var(--hair);flex-wrap:wrap}
+  .panel-h h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.005em}
+  .panel-b{padding:18px 20px}
+  .hint{color:var(--mut);font-size:13.5px}
+  .lead{color:var(--ink-2);font-size:15px;margin:0 0 18px}
+
+  /* controls */
+  input,select{font:inherit;color:var(--ink);background:var(--white);border:1px solid #9C9C97;padding:9px 11px;outline:none}
+  input:focus,select:focus{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  input::placeholder{color:var(--faint)}
+  input[type=search]{flex:1;min-width:260px}
+  input[type=checkbox]{padding:0;accent-color:var(--ink);width:16px;height:16px}
+  .btn{font:inherit;font-weight:700;padding:10px 18px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;text-decoration:none;display:inline-block;letter-spacing:.01em}
+  .btn:hover{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn.ghost:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.sm{padding:6px 12px;font-size:13.5px}
+  .btn:disabled{opacity:.35;cursor:default;background:var(--ink);border-color:var(--ink)}
+  .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .chips{display:flex;gap:0;flex-wrap:wrap;margin-top:16px;border-top:1px solid var(--hair);border-left:1px solid var(--hair)}
+  .chip{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);background:transparent;color:var(--ink-2);padding:7px 14px;font-size:13.5px;cursor:pointer;user-select:none}
+  .chip .n{color:var(--faint);margin-left:6px;font-variant-numeric:tabular-nums}
+  .chip:hover{background:var(--white);color:var(--ink)}
+  .chip.on{background:var(--ink);color:#fff}
+  .chip.on .n{color:#BDBDB8}
+  label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink);font-weight:700}
+  label.f input,label.f select{font-weight:400;font-size:15px}
+  label.f .opt{font-weight:400;color:var(--faint)}
+  .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2);cursor:pointer}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12.5px;font-weight:700;color:var(--ink);text-align:left;padding:10px 14px 9px;border-bottom:1px solid var(--rule);background:var(--paper);position:sticky;top:0;z-index:1}
+  td{padding:11px 14px;border-bottom:1px solid var(--hair-2);vertical-align:top;font-size:14.5px}
+  th:first-child,td:first-child{padding-left:20px}
+  tr.row{cursor:pointer}
+  tr.row:hover td{background:var(--white)}
+  tr.row:hover td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+  .num{font-variant-numeric:tabular-nums;text-align:right}
+  .badge{display:inline-block;padding:0;font-size:13px;color:var(--mut);white-space:nowrap}
+  .flag{display:inline-flex;align-items:center;gap:4px;padding:0 6px;font-size:12px;font-weight:700;border:1px solid var(--warn);color:var(--warn);white-space:nowrap;line-height:18px}
+  .der{display:inline-block;padding:0 6px;font-size:12px;border:1px solid var(--hair);color:var(--mut);line-height:18px}
+  .spec{color:var(--mut)}
+  .spec b{color:var(--ink);font-weight:700}
+  .more{padding:12px 20px;color:var(--mut);font-size:13.5px}
+  .scroll{max-height:calc(100vh - 360px);min-height:320px;overflow:auto}
+
+  /* verdicts: coloured square + text */
+  .v{display:inline-flex;align-items:center;gap:8px;min-width:132px;font-size:13.5px;font-weight:700;color:var(--ink)}
+  .v::before{content:"";width:12px;height:12px;flex:none;background:var(--na)}
+  .v-ok::before{background:var(--ok)} .v-warn::before{background:var(--warn)}
+  .v-fail::before{background:var(--bad)} .v-unknown::before{background:var(--na)}
+  .v-fail{color:var(--bad)}
+  .sumbar{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--rule);background:var(--white)}
+  .sumbar .big{flex-basis:100%;font-size:18px;font-weight:700;letter-spacing:-.01em}
+  .sumbar .v{min-width:0;font-weight:400}
+  .ev{font-size:12.5px;color:var(--faint);margin-top:4px}
+
+  /* build / check */
+  .grid-build{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gut);align-items:start}
+  .grid-build>.panel:first-child{grid-column:span 4}
+  .grid-build>.panel:last-child{grid-column:span 8}
+  .form{display:flex;flex-direction:column;gap:16px}
+  .form .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .examples{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid var(--hair)}
+  .examples button{background:none;border:0;border-bottom:1px solid var(--hair);padding:9px 0;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left;display:flex;justify-content:space-between}
+  .examples button::after{content:"→";color:var(--faint)}
+  .examples button:hover{color:var(--red)}
+  .examples button:hover::after{color:var(--red)}
+  details summary{cursor:pointer;color:var(--ink);font-size:14px;font-weight:700}
+  details[open] summary{margin-bottom:12px}
+  .calc{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--hair)}
+  .calc div{font-size:13px;color:var(--mut);padding:14px 20px;border-left:1px solid var(--hair)}
+  .calc div:first-child{border-left:0}
+  .calc b{display:block;font-size:28px;line-height:1.15;color:var(--ink);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px}
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--hair)}
+  .slot{padding:16px 20px 18px;display:flex;flex-direction:column;gap:7px;border-left:1px solid var(--hair);border-top:1px solid var(--hair)}
+  .slot:nth-child(3n+1){border-left:0}
+  .slot:nth-child(-n+3){border-top:0}
+  .slot .k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--red);font-weight:700}
+  .slot .nm{font-weight:700;font-size:16px;color:var(--ink);cursor:pointer;line-height:1.3}
+  .slot .nm:hover{text-decoration:underline}
+  .slot ul{margin:0;padding-left:16px;color:var(--ink-2);font-size:13.5px}
+  .slot .alt{font-size:13px;color:var(--mut);border-top:1px solid var(--hair-2);padding-top:7px;margin-top:auto}
+  .slot .alt span{color:var(--ink);cursor:pointer;text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px}
+  .slot .alt span:hover{color:var(--red)}
+  .empty{padding:56px 24px;color:var(--mut)}
+  .empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px;letter-spacing:-.01em}
+  td.empty{padding:40px 20px}
+  .err{margin:16px 20px;padding:10px 14px;border-left:4px solid var(--bad);background:var(--white);color:var(--bad);font-size:14px}
+  .picked{display:flex;flex-direction:column;margin-top:14px;border-top:1px solid var(--hair)}
+  .pick{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--hair);padding:9px 0}
+  .pick .badge{width:120px;flex:none;white-space:normal}
+  .pick .nm{flex:1;font-size:14px;line-height:1.3}
+  .pick .x{border:0;background:none;color:var(--faint);font-size:20px;cursor:pointer;line-height:1}
+  .pick .x:hover{color:var(--red)}
+  .sugg{position:relative}
+  .sugg-list{position:absolute;left:0;right:0;top:100%;background:var(--white);border:1px solid var(--ink);z-index:5;max-height:340px;overflow:auto}
+  .sugg-list div{padding:9px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--hair-2)}
+  .sugg-list div:hover{background:var(--ink);color:#fff}
+  .sugg-list div:hover small{color:#BDBDB8}
+  .sugg-list small{color:var(--mut)}
+
+  /* coverage */
+  .meter{height:6px;background:var(--hair);overflow:hidden;min-width:120px}
+  .meter i{display:block;height:100%;background:var(--ink)}
+  .meter.c i{background:var(--red)}
+  .kv{border-top:2px solid var(--rule);margin-bottom:28px;background:transparent}
+  .kv .kpi{grid-column:span 3}
+
+  /* drawer */
+  .shade{position:fixed;inset:0;background:rgba(17,17,17,.32);display:none;z-index:20}
+  .shade.on{display:block}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,96vw);background:var(--paper);border-left:2px solid var(--rule);transform:translateX(102%);transition:transform .18s ease;z-index:21;display:flex;flex-direction:column}
+  .drawer.on{transform:none}
+  .dr-h{padding:22px 52px 18px 24px;border-bottom:1px solid var(--rule)}
+  .dr-h .badge{color:var(--red);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  .dr-h h3{margin:8px 0 8px;font-size:26px;line-height:1.12;font-weight:700;letter-spacing:-.02em}
+  .dr-h .meta{color:var(--mut);font-size:13.5px}
+  .dr-h .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .dr-b{overflow:auto;padding:0 24px 28px}
+  .close{position:absolute;top:14px;right:18px;border:0;background:none;font-size:28px;color:var(--ink);cursor:pointer;z-index:1;line-height:1}
+  .close:hover{color:var(--red)}
+  .fill{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:13.5px;color:var(--mut)}
+  .fill .meter{flex:1}
+  .sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700;margin:24px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+  .ptab td{padding:9px 0;font-size:14px}
+  .ptab td:first-child{padding-left:0}
+  .ptab td.k{color:var(--ink-2);width:44%;padding-right:14px}
+  .ptab td.k .mono{display:block;color:var(--faint);font-size:12px}
+  .src{font-size:12px;color:var(--faint)}
+  .miss{display:flex;gap:6px;flex-wrap:wrap}
+  .miss span{font-size:12.5px;padding:1px 8px;border:1px solid var(--hair);color:var(--mut)}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;font-size:14px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
+  .toast.on{opacity:1}
+  code.ep{background:var(--white);border:1px solid var(--hair);padding:2px 6px;font-size:13px}
+  .apil li{padding:7px 0;border-bottom:1px solid var(--hair-2);list-style:none}
+  .apil{margin:0;padding:0;border-top:1px solid var(--hair)}
+  @media (max-width:1100px){
+    .title-row h1,.title-row p{grid-column:1 / -1}.title-row p{margin-top:14px}
+    .kpi,.kpis .note{grid-column:span 4}.kv .kpi{grid-column:span 6}
+    .grid-build>.panel:first-child,.grid-build>.panel:last-child{grid-column:1 / -1}
+    .slots{grid-template-columns:1fr 1fr}.calc{grid-template-columns:1fr 1fr}
+    .vh .no{grid-column:1 / span 2}.vh h2{grid-column:3 / span 10}.vh p{grid-column:1 / -1;margin-top:10px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="meta-row"><span class="mark"></span><b>БАС Комплект</b><span>Учебный проект МАИ · реестр компонентов БАС</span><span class="right" id="fresh"></span></div>
+    <div class="g12 title-row">
+      <h1>Реестр электронных компонентов беспилотных авиационных систем</h1>
+      <p>Каждая характеристика — со ссылкой на страницу производителя, датой снимка и уровнем доверия. Нейросеть опирается на реестр, а не на память.</p>
+    </div>
+    <div class="g12 kpis">
+      <div class="kpi"><div class="val" id="kComp">—</div><div class="l">компонентов в реестре</div></div>
+      <div class="kpi"><div class="val" id="kVals">—</div><div class="l">характеристик</div></div>
+      <div class="kpi"><div class="val" id="kSrc">—</div><div class="l">значений со ссылкой на источник</div></div>
+      <div class="kpi"><div class="val" id="kBrands">—</div><div class="l">производителей в реестре</div></div>
+      <div class="kpi"><div class="val" id="kDir">—</div><div class="l">сайтов в справочнике</div></div>
+      <div class="note">12 категорий<br>8 правил совместимости<br>Go · SQLite · MCP</div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-v="catalog" class="on"><i>01</i>Каталог</button>
+      <button data-v="build"><i>02</i>Подбор комплекта</button>
+      <button data-v="check"><i>03</i>Проверка совместимости</button>
+      <button data-v="sources"><i>04</i>Производители</button>
+      <button data-v="coverage"><i>05</i>Полнота данных</button>
+      <button data-v="api"><i>06</i>Подключение нейросети</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- КАТАЛОГ -->
+  <section class="view on" id="v-catalog">
+    <div class="g12 vh"><span class="no">01</span><h2>Каталог компонентов</h2><p>Поиск по модели, производителю или любой характеристике. Карточка компонента показывает источник каждого значения и поля, которые нужно сверить.</p></div>
+    <div class="panel">
+      <div class="panel-b" style="padding-bottom:12px">
+        <div class="bar">
+          <input type="search" id="q" placeholder="Поиск: модель, производитель или характеристика — например «320KV», «XT90», «H743»">
+          <select id="brand"><option value="">Все производители</option></select>
+          <label class="chk"><input type="checkbox" id="onlyReview"> только с пометкой «проверить»</label>
+        </div>
+        <div class="chips" id="cats"></div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th style="width:36%">Компонент</th><th>Категория</th><th>Производитель</th><th>Ключевые характеристики</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="more" id="more"></div>
+    </div>
+  </section>
+
+  <!-- ПОДБОР -->
+  <section class="view" id="v-build">
+    <div class="g12 vh"><span class="no">02</span><h2>Подбор комплекта по техническому заданию</h2><p>Система рассчитывает требования к тяге, току и батарее, выбирает компоненты из реестра и проверяет их совместимость.</p></div>
+    <div class="grid-build">
+      <div class="panel">
+        <div class="panel-h"><h2>Техническое задание</h2></div>
+        <div class="panel-b">
+          <form class="form" id="fBuild" autocomplete="off">
+            <div class="two">
+              <label class="f">Взлётная масса, кг<input id="auw" type="number" step="0.01" min="0.05" placeholder="например, 9" required></label>
+              <label class="f">Ячеек АКБ, S<input id="cells" type="number" step="1" min="1" max="24" placeholder="например, 6" required></label>
+            </div>
+            <div class="two">
+              <label class="f">Число моторов
+                <select id="motors"><option value="4">4 — квадрокоптер</option><option value="6">6 — гексакоптер</option><option value="8">8 — октокоптер</option></select>
+              </label>
+              <label class="f">Тяговооружённость<input id="ratio" type="number" step="0.1" min="1.2" max="6" placeholder="по умолчанию 2,0"></label>
+            </div>
+            <details>
+              <summary>Дополнительные требования</summary>
+              <div class="form">
+                <label class="f">Протокол регулятора <span class="opt">необязательно</span>
+                  <select id="proto"><option value="">не важно</option><option>DShot600</option><option>DShot300</option><option>PWM</option><option>CAN</option></select></label>
+                <label class="f">Разъём АКБ <span class="opt">необязательно</span>
+                  <select id="conn"><option value="">не важно</option><option>XT60</option><option>XT90</option><option>AS150U</option><option>EC5</option></select></label>
+                <label class="f">Вариантов на позицию
+                  <select id="top"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select></label>
+              </div>
+            </details>
+            <div class="bar"><button class="btn" type="submit">Подобрать комплект</button><button class="btn ghost" type="button" id="bReset">Очистить</button></div>
+            <div>
+              <div class="hint">Примеры для демонстрации:</div>
+              <div class="examples" id="examples"></div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="panel" id="buildOut">
+        <div class="empty"><b>Комплект ещё не подобран</b>Заполните техническое задание слева и нажмите «Подобрать комплект».</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПРОВЕРКА -->
+  <section class="view" id="v-check">
+    <div class="g12 vh"><span class="no">03</span><h2>Проверка совместимости сборки</h2><p>Произвольный набор компонентов проверяется по восьми детерминированным инженерным правилам. Каждый вывод опирается на конкретные значения.</p></div>
+    <div class="grid-build">
+      <div class="panel">
+        <div class="panel-h"><h2>Состав сборки</h2></div>
+        <div class="panel-b">
+          <p class="lead">Добавьте компоненты из реестра — система проверит их по 8 инженерным правилам.</p>
+          <div class="sugg">
+            <input type="search" id="cq" placeholder="Найти компонент: мотор, регулятор, АКБ…" style="width:100%">
+            <div class="sugg-list" id="cs" hidden></div>
+          </div>
+          <div class="picked" id="picked"></div>
+          <div class="bar" style="margin-top:14px">
+            <label class="f" style="flex-direction:row;align-items:center;gap:8px">Моторов
+              <select id="cmotors"><option>4</option><option>6</option><option>8</option></select></label>
+            <button class="btn" id="bCheck" disabled>Проверить</button>
+            <button class="btn ghost" id="bClear">Очистить</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="checkOut">
+        <div class="empty"><b>Сборка пуста</b>Найдите компоненты слева или перенесите комплект из раздела «Подбор комплекта».</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПРОИЗВОДИТЕЛИ -->
+  <section class="view" id="v-sources">
+    <div class="g12 vh"><span class="no">04</span><h2>Справочник производителей</h2><p>Сайты производителей, с которых собирается реестр, включая локальные китайские. Число — сколько компонентов бренда уже в реестре.</p></div>
+    <div class="panel">
+      <div class="panel-b" style="padding-bottom:12px">
+        <div class="bar">
+          <input type="search" id="sq" placeholder="Поиск производителя: название или домен">
+          <label class="chk"><input type="checkbox" id="sDrone" checked> только производители компонентов БАС</label>
+          <label class="chk"><input type="checkbox" id="sCN"> только Китай</label>
+          <span class="hint" id="sInfo"></span>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Производитель</th><th>Сайт</th><th>Страна · направление</th><th class="num">В реестре</th></tr></thead>
+          <tbody id="srows"></tbody>
+        </table>
+      </div>
+      <div class="more" id="smore"></div>
+    </div>
+  </section>
+
+  <!-- ПОЛНОТА -->
+  <section class="view" id="v-coverage">
+    <div class="g12 vh"><span class="no">05</span><h2>Полнота и достоверность данных</h2><p>Сколько ожидаемых полей указал производитель, какая доля значений требует проверки и что собирать дальше.</p></div>
+    <div class="g12 kpis kv" id="covK"></div>
+    <div class="panel">
+      <div class="panel-h"><h2>Заполненность характеристик по категориям</h2><span class="hint">Полнота — доля ожидаемых полей, которые указал производитель</span></div>
+      <table>
+        <thead><tr><th>Категория</th><th class="num">Компонентов</th><th class="num">Производителей</th><th>Полнота</th><th>Критичные поля</th><th>Чаще всего не указано</th></tr></thead>
+        <tbody id="covRows"></tbody>
+      </table>
+      <div class="panel-b" id="covGaps"></div>
+    </div>
+  </section>
+
+  <!-- API -->
+  <section class="view" id="v-api">
+    <div class="g12 vh"><span class="no">06</span><h2>Подключение нейросети</h2><p>Нейросеть вызывает инструменты реестра через MCP или HTTP и строит ответ на данных с источником.</p></div>
+    <div class="grid-build">
+      <div class="panel">
+        <div class="panel-h"><h2>Как нейросеть использует реестр</h2></div>
+        <div class="panel-b">
+          <p class="lead">Нейросеть не отвечает по памяти, а вызывает инструменты реестра: ищет компоненты, получает характеристики с источником и запускает проверку совместимости. Ответ строится на данных, которые можно проверить по ссылке.</p>
+          <div class="sec">MCP-сервер (для Claude Desktop и других ассистентов)</div>
+          <p><code class="ep mono">catalog mcp -db cat.db</code></p>
+          <div class="sec">Инструменты</div>
+          <ul class="apil">
+            <li><code class="ep mono">search_components</code> — поиск по реестру</li>
+            <li><code class="ep mono">get_component</code> — характеристики с источником</li>
+            <li><code class="ep mono">check_compatibility</code> — проверка сборки</li>
+            <li><code class="ep mono">recommend_build</code> — подбор под ТЗ</li>
+            <li><code class="ep mono">list_manufacturers</code>, <code class="ep mono">catalog_stats</code></li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>HTTP API</h2><span class="hint">тот же сервер, что и этот интерфейс</span></div>
+        <table><thead><tr><th>Запрос</th><th>Назначение</th></tr></thead><tbody id="apiRows"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" aria-label="Карточка компонента">
+  <button class="close" id="dClose" title="Закрыть">×</button>
+  <div class="dr-h" id="dHead"></div>
+  <div class="dr-b" id="dBody"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const LABEL={model:'Модель',brand:'Бренд',motor_type:'Тип мотора',material:'Материал',balance_connector:'Балансировочный разъём',connector:'Силовой разъём',weight:'Масса',dimensions:'Габариты',diameter:'Диаметр',temp_range:'Рабочая температура',ip_rating:'Защита (IP)',firmware:'Прошивка',voltage_input:'Входное напряжение',bec_output:'Выход BEC',kv:'KV',voltage:'Напряжение',current:'Ток длительный',current_peak:'Ток пиковый',idle_current:'Ток холостого хода',power:'Мощность',resistance:'Сопротивление',max_thrust:'Максимальная тяга',max_rpm:'Максимальные обороты',efficiency:'КПД',shaft:'Диаметр вала',mount_holes:'Крепёжные отверстия',stator_size:'Типоразмер статора',poles:'Полюса',slots:'Пазы',shaft_length:'Длина вала',no_load_current:'Ток без нагрузки',prop_size:'Рекомендуемый винт',protocol:'Протокол регулятора',battery_cells:'Ячейки АКБ',mcu:'Процессор',imu:'Гироскоп / акселерометр',baro:'Барометр',uart_count:'Порты UART',pwm_outputs:'Выходы PWM',osd:'OSD',blackbox:'Бортовой самописец',rx_protocol:'Протокол приёмника',capacity:'Ёмкость',discharge_rate:'Токоотдача',charge_rate:'Ток заряда',prop_diameter:'Диаметр винта',pitch:'Шаг винта',blades:'Число лопастей',mount_shaft:'Посадочный вал',hub_size:'Ступица',gps_module:'GNSS-модуль',interface:'Интерфейс',update_rate:'Частота обновления',compass:'Компас',frequency:'Частота',channels:'Каналы',image_sensor:'Матрица',resolution:'Разрешение',fov:'Угол обзора',current_sense:'Датчик тока',wheelbase:'Диагональ рамы',flight_time:'Время полёта'};
+const VERD={ok:['v-ok','Совместимо'],warn:['v-warn','Внимание'],fail:['v-fail','Несовместимо'],unknown:['v-unknown','Нет данных']};
+const EXAMPLES=[
+  {t:'Квадрокоптер 9 кг, 6S — промышленный',v:{auw:9,cells:6,motors:4}},
+  {t:'FPV 5″, 0,75 кг, 6S',v:{auw:0.75,cells:6,motors:4,ratio:4}},
+  {t:'Гексакоптер 15 кг, 12S — грузовой',v:{auw:15,cells:12,motors:6}},
+];
+let CATS={}, state={cat:'',brand:'',q:'',review:false}, BUILD=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('ru-RU');
+const pct=x=>Math.round((x||0)*100)+'%';
+const dec=(x,d)=>Number(x).toFixed(d).replace('.',',');
+const catLabel=c=>(CATS[c]&&CATS[c].label)||c||'—';
+const keyLabel=k=>LABEL[k]||k;
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+const when=s=>{if(!s)return '—';const d=new Date(s);return isNaN(d)?s:d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const motorsWord=n=>n+' '+(n==4?'мотора':'моторов');
+async function j(u,o){const r=await fetch(u,o);const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){d={error:t.trim()}}if(!r.ok&&d&&!d.error)d.error='Ошибка '+r.status;return d}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)}
+
+/* ---------- навигация ---------- */
+const loaded={};
+function show(v){
+  if(!$('v-'+v))v='catalog';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  if(v==='sources'&&!loaded.src){loaded.src=1;loadSources()}
+  if(v==='coverage'&&!loaded.cov){loaded.cov=1;loadCoverage()}
+  if(v==='api'&&!loaded.api){loaded.api=1;loadAPI()}
+  const u=new URL(location);u.searchParams.set('view',v);history.replaceState(null,'',u);
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ---------- шапка ---------- */
+async function loadHead(){
+  const [s,cats,cov]=await Promise.all([j('/api/stats'),j('/api/categories'),j('/api/coverage')]);
+  cats.forEach(c=>CATS[c.key]=c);
+  const m=s.manufacturers||{};
+  $('kComp').textContent=fmt(s.total);
+  $('kBrands').textContent=fmt(Object.keys(s.by_manufacturer||{}).filter(Boolean).length);
+  $('kDir').textContent=fmt(m.total);
+  if(cov&&cov.provenance){$('kVals').textContent=fmt(cov.provenance.values);$('kSrc').textContent=pct(cov.provenance.with_source_share)}
+  if(cov&&cov.freshness){const d=+cov.freshness.median_age_days;$('fresh').textContent='Данные обновлены: медианный возраст '+(d<1?'менее суток':Math.round(d)+' дн.')}
+  const keys=Object.keys(s.by_category).filter(Boolean).sort((a,b)=>s.by_category[b]-s.by_category[a]);
+  $('cats').innerHTML=`<span class="chip${state.cat===''?' on':''}" data-c="">Все<span class="n">${fmt(s.total)}</span></span>`+
+    keys.map(c=>`<span class="chip${c===state.cat?' on':''}" data-c="${c}">${esc(catLabel(c))}<span class="n">${fmt(s.by_category[c])}</span></span>`).join('');
+  document.querySelectorAll('#cats .chip').forEach(el=>el.onclick=()=>{state.cat=el.dataset.c;
+    document.querySelectorAll('#cats .chip').forEach(x=>x.classList.toggle('on',x.dataset.c===state.cat));loadList()});
+  const brands=Object.keys(s.by_manufacturer).filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  $('brand').innerHTML='<option value="">Все производители</option>'+brands.map(b=>`<option${b===state.brand?' selected':''}>${esc(b)}</option>`).join('');
+}
+
+/* ---------- каталог ---------- */
+async function loadList(){
+  const p=new URLSearchParams({limit:'400'});
+  if(state.cat)p.set('category',state.cat);
+  if(state.brand)p.set('brand',state.brand);
+  if(state.q)p.set('q',state.q);
+  const r=await j('/api/search?'+p);
+  const list=r.results||[];
+  const rows=state.review?list.filter(c=>c.review>0):list;
+  $('rows').innerHTML=rows.map(c=>{
+    const exp=(CATS[c.category]&&CATS[c.category].expected)||Object.keys(c.specs||{});
+    const ks=exp.filter(k=>c.specs&&c.specs[k]).slice(0,3).map(k=>`<span class="spec">${esc(keyLabel(k))}: <b>${esc(c.specs[k])}</b></span>`).join(' · ');
+    const rv=c.review?` <span class="flag" title="значений, которые нужно сверить с источником">⚑ ${c.review}</span>`:'';
+    return `<tr class="row" data-s="${esc(c.slug)}"><td><b style="font-weight:600">${esc(c.name)}</b>${rv}</td><td><span class="badge">${esc(catLabel(c.category))}</span></td><td>${esc(c.manufacturer||'')}</td><td>${ks||'<span class="hint">—</span>'}</td></tr>`;
+  }).join('')||'<tr><td colspan="4" class="empty"><b>Ничего не найдено</b>Измените запрос или фильтры.</td></tr>';
+  $('more').textContent=(r.total||0)>list.length?`Показано ${fmt(rows.length)} из ${fmt(r.total)} — уточните запрос, чтобы сузить список.`:`Найдено: ${fmt(rows.length)}`;
+  document.querySelectorAll('#rows .row').forEach(el=>el.onclick=()=>openCard(el.dataset.s));
+}
+let qt;$('q').oninput=e=>{state.q=e.target.value.trim();clearTimeout(qt);qt=setTimeout(loadList,200)};
+$('brand').onchange=e=>{state.brand=e.target.value;loadList()};
+$('onlyReview').onchange=e=>{state.review=e.target.checked;loadList()};
+
+/* ---------- карточка ---------- */
+async function openCard(slug){
+  const d=await j('/api/component/'+encodeURIComponent(slug));
+  if(!d||d.error){toast('Компонент не найден');return}
+  const params=d.parameters||[];
+  const exp=(CATS[d.category]&&CATS[d.category].expected)||[];
+  const have=new Set(params.map(p=>p.key));
+  const miss=exp.filter(k=>!have.has(k));
+  const got=exp.length-miss.length;
+  const review=params.filter(p=>p.needs_review).length;
+  $('dHead').innerHTML=`<span class="badge">${esc(catLabel(d.category))}</span>
+    <h3>${esc(d.name)}</h3>
+    <div class="meta">${esc(d.manufacturer||'')} · снимок страницы ${esc(when(d.fetched_at))}</div>
+    ${exp.length?`<div class="fill">Заполнено ${got} из ${exp.length} ожидаемых полей<div class="meter"><i style="width:${Math.round(got/exp.length*100)}%"></i></div></div>`:''}
+    <div class="acts">${d.product_url?`<a class="btn sm" href="${esc(d.product_url)}" target="_blank" rel="noopener">Страница производителя ↗</a>`:''}
+      <button class="btn ghost sm" id="dAdd">Добавить в проверку совместимости</button></div>`;
+  const rows=params.map(p=>{
+    const f=p.needs_review?' <span class="flag" title="критичное поле или низкое доверие — сверьте с источником">⚑ проверить</span>':'';
+    const der=p.confidence<0.75?' <span class="der" title="значение выведено из названия модели">из названия</span>':'';
+    const unit=p.unit&&/^[\d.,\s~–-]+$/.test(String(p.text))?' '+esc(p.unit):'';
+    const src=p.source&&p.source!==d.product_url?`<div class="src">источник: ${esc(host(p.source))}</div>`:'';
+    return `<tr><td class="k">${esc(keyLabel(p.key))}<span class="mono">${esc(p.key)}</span></td><td>${esc(p.text)}${unit}${der}${f}${src}</td></tr>`;
+  }).join('');
+  $('dBody').innerHTML=`${review?`<div class="sec">Требуют проверки: ${review}</div><div class="hint">Эти значения критичны или распознаны с низким доверием — их нужно сверить со страницей производителя.</div>`:''}
+    <div class="sec">Характеристики · ${params.length}</div>
+    <table class="ptab">${rows||'<tr><td class="hint">Характеристики не распознаны</td></tr>'}</table>
+    ${miss.length?`<div class="sec">Производитель не указал</div><div class="miss">${miss.map(k=>`<span>${esc(keyLabel(k))}</span>`).join('')}</div>`:''}`;
+  $('dAdd').onclick=()=>{addPick({slug:d.slug,name:d.name,category:d.category});toast('Добавлено в проверку совместимости')};
+  $('shade').classList.add('on');$('drawer').classList.add('on');
+}
+function closeCard(){$('shade').classList.remove('on');$('drawer').classList.remove('on')}
+$('shade').onclick=closeCard;$('dClose').onclick=closeCard;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCard()});
+
+/* ---------- вердикты ---------- */
+function verdicts(findings,summary){
+  const f=(findings||[]).filter(x=>x.Verdict!=='skip');
+  const c=(summary&&summary.Counts)||{};
+  const overall=(summary&&summary.Overall)||'unknown';
+  let head={ok:'Сборка совместима',warn:'Совместима с замечаниями',fail:'Сборка несовместима',unknown:'Недостаточно данных для полного вывода'}[overall]||'';
+  if(overall!=='fail'&&c.unknown>0&&(c.ok||c.warn))head=(c.warn?'Замечания':'Нарушений нет')+' — часть правил без данных';
+  const rows=f.map(x=>{
+    const [cls,txt]=VERD[x.Verdict]||VERD.unknown;
+    const ev=(x.Evidence||[]).filter(e=>e.Value).slice(0,3).map(e=>`${esc(keyLabel(e.CanonKey))}: ${esc(e.Value)}${e.NeedsReview?' ⚑':''}`).join(' · ');
+    return `<tr><td style="width:150px"><span class="v ${cls}">${txt}</span></td><td><b style="font-weight:600">${esc(x.Title)}</b><div>${esc(x.Message)}</div>${ev?`<div class="ev">${ev}</div>`:''}</td></tr>`;
+  }).join('');
+  return `<div class="sumbar"><span class="big">${head}</span>
+     <span class="v v-ok">Совместимо: ${c.ok||0}</span><span class="v v-warn">Внимание: ${c.warn||0}</span>
+     <span class="v v-fail">Несовместимо: ${c.fail||0}</span><span class="v v-unknown">Нет данных: ${c.unknown||0}</span></div>
+     <table>${rows}</table>`;
+}
+
+/* ---------- подбор ---------- */
+const EMPTY_BUILD='<div class="empty"><b>Комплект ещё не подобран</b>Заполните техническое задание слева и нажмите «Подобрать комплект».</div>';
+$('examples').innerHTML=EXAMPLES.map((e,i)=>`<button type="button" data-i="${i}">${esc(e.t)}</button>`).join('');
+document.querySelectorAll('#examples button').forEach(b=>b.onclick=()=>{fillBuild(EXAMPLES[b.dataset.i].v);runBuild()});
+function fillBuild(v){$('auw').value=v.auw??'';$('cells').value=v.cells??'';$('motors').value=String(v.motors||4);$('ratio').value=v.ratio??''}
+$('bReset').onclick=()=>{fillBuild({});$('proto').value='';$('conn').value='';$('buildOut').innerHTML=EMPTY_BUILD};
+$('fBuild').onsubmit=e=>{e.preventDefault();runBuild()};
+async function runBuild(){
+  const auw=$('auw').value,cells=$('cells').value;
+  if(!auw||!cells){$('fBuild').reportValidity();return}
+  const p=new URLSearchParams({auw,cells,motors:$('motors').value,top:$('top').value});
+  if($('ratio').value)p.set('thrust_ratio',$('ratio').value);
+  if($('proto').value)p.set('protocol',$('proto').value);
+  if($('conn').value)p.set('connector',$('conn').value);
+  $('buildOut').innerHTML='<div class="empty">Подбор…</div>';
+  const r=await j('/api/recommend?'+p);
+  if(!r||r.error){$('buildOut').innerHTML=`<div class="err">${esc(r&&r.error||'Ошибка подбора')}</div>`;return}
+  const q=r.Req||{};
+  const slots=(r.Slots||[]).map(s=>{
+    const c=s.Candidates||[];
+    if(!c.length)return `<div class="slot"><div class="k">${esc(s.Label)}</div><div class="hint">В реестре нет подходящих позиций</div></div>`;
+    const b=c[0];
+    const alt=c.slice(1).map(a=>`<span data-s="${esc(a.Slug)}">${esc(a.Name)}</span>`).join(', ');
+    return `<div class="slot"><div class="k">${esc(s.Label)}</div><div class="nm" data-s="${esc(b.Slug)}">${esc(b.Name)}</div>
+      <ul>${(b.Reasons||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${alt?`<div class="alt">Альтернативы: ${alt}</div>`:''}</div>`;
+  }).join('');
+  $('buildOut').innerHTML=`<div class="panel-h"><h2>Результат подбора</h2><span class="hint">${dec(q.AUWkg,q.AUWkg<1?2:1)} кг · ${q.Cells}S · ${motorsWord(q.MotorCount)} · тяговооружённость ${dec(q.ThrustRatio,1)}</span>
+      <button class="btn ghost sm" style="margin-left:auto" id="toCheck">Перенести в проверку совместимости</button></div>
+    <div class="calc"><div>Требуемая тяга на мотор<b>${fmt(Math.round(r.ThrustPerMotorG))} г</b></div>
+      <div>Суммарная тяга<b>${fmt(Math.round(r.ThrustPerMotorG*q.MotorCount))} г</b></div>
+      <div>Напряжение АКБ, макс.<b>${dec(q.Cells*4.2,1)} В</b></div>
+      <div>Масса АКБ, 25–40 %<b>${dec(q.AUWkg*.25,2)}–${dec(q.AUWkg*.4,2)} кг</b></div></div>
+    <div class="slots">${slots}</div>
+    <div class="panel-h" style="border-top:1px solid var(--line-2)"><h2>Проверка совместимости подобранного комплекта</h2><span class="hint">8 инженерных правил</span></div>
+    ${verdicts(r.Findings,r.Summary)}`;
+  document.querySelectorAll('#buildOut [data-s]').forEach(el=>el.onclick=()=>openCard(el.dataset.s));
+  $('toCheck').onclick=()=>{BUILD=(r.Build||[]).map(b=>({slug:b.Slug,name:b.Name,category:b.Category}));$('cmotors').value=String(q.MotorCount);renderPicks();show('check');runCheck()};
+  const u=new URL(location);u.searchParams.set('auw',auw);u.searchParams.set('cells',cells);u.searchParams.set('motors',$('motors').value);u.searchParams.set('run','1');history.replaceState(null,'',u);
+}
+
+/* ---------- проверка ---------- */
+const EMPTY_CHECK='<div class="empty"><b>Сборка пуста</b>Найдите компоненты слева или перенесите комплект из раздела «Подбор комплекта».</div>';
+function addPick(c){if(!BUILD.some(b=>b.slug===c.slug))BUILD.push(c);renderPicks()}
+function renderPicks(){
+  $('picked').innerHTML=BUILD.map((b,i)=>`<div class="pick"><span class="badge">${esc(catLabel(b.category))}</span><span class="nm">${esc(b.name)}</span><button class="x" data-i="${i}" title="Убрать">×</button></div>`).join('');
+  document.querySelectorAll('#picked .x').forEach(x=>x.onclick=()=>{BUILD.splice(+x.dataset.i,1);renderPicks()});
+  $('bCheck').disabled=BUILD.length<2;
+}
+let ct;$('cq').oninput=e=>{const v=e.target.value.trim();clearTimeout(ct);if(v.length<2){$('cs').hidden=true;return}
+  ct=setTimeout(async()=>{const r=await j('/api/search?'+new URLSearchParams({q:v,limit:'10'}));const L=r.results||[];
+    $('cs').innerHTML=L.map((c,i)=>`<div data-i="${i}">${esc(c.name)}<br><small>${esc(catLabel(c.category))} · ${esc(c.manufacturer||'')}</small></div>`).join('')||'<div><small>Ничего не найдено</small></div>';
+    $('cs').hidden=false;
+    document.querySelectorAll('#cs [data-i]').forEach(el=>el.onclick=()=>{const c=L[el.dataset.i];addPick({slug:c.slug,name:c.name,category:c.category});$('cs').hidden=true;$('cq').value=''})},200)};
+document.addEventListener('click',e=>{if(!e.target.closest('.sugg'))$('cs').hidden=true});
+$('bClear').onclick=()=>{BUILD=[];renderPicks();$('checkOut').innerHTML=EMPTY_CHECK};
+$('bCheck').onclick=runCheck;
+async function runCheck(){
+  if(BUILD.length<2)return;
+  const r=await j('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({components:BUILD.map(b=>b.slug),motors:+$('cmotors').value})});
+  if(!r||r.error){$('checkOut').innerHTML=`<div class="err">${esc(r&&r.error||'Ошибка проверки')}</div>`;return}
+  const miss=(r.missing||[]).length?`<div class="panel-b hint">Не хватает для полной проверки: ${(r.missing||[]).map(m=>esc(catLabel(m))).join(', ')}</div>`:'';
+  $('checkOut').innerHTML=`<div class="panel-h"><h2>Результат проверки</h2><span class="hint">${BUILD.length} компонентов · ${motorsWord(+$('cmotors').value)}</span></div>${verdicts(r.findings,r.summary)}${miss}`;
+}
+
+/* ---------- производители ---------- */
+const REGION={china:'Китай',cn:'Китай','hong kong':'Китай (Гонконг)',taiwan:'Тайвань','united states':'США',us:'США','united kingdom':'Великобритания',uk:'Великобритания',gb:'Великобритания',india:'Индия',canada:'Канада',germany:'Германия',de:'Германия',spain:'Испания',france:'Франция',netherlands:'Нидерланды',turkey:'Турция',italy:'Италия',brazil:'Бразилия',australia:'Австралия',sweden:'Швеция',singapore:'Сингапур',mexico:'Мексика',switzerland:'Швейцария',jp:'Япония',japan:'Япония',kr:'Корея','south korea':'Корея',poland:'Польша',israel:'Израиль'};
+const SEGMENT={fpv:'FPV',industrial:'промышленные БАС',nav:'навигация',rc:'авиамодели',power:'питание',auto:'автопилоты',payload:'полезная нагрузка',link:'радиосвязь'};
+let sq;$('sq').oninput=()=>{clearTimeout(sq);sq=setTimeout(loadSources,200)};
+$('sDrone').onchange=loadSources;$('sCN').onchange=loadSources;
+async function loadSources(){
+  const p=new URLSearchParams({limit:'300'});
+  if($('sq').value.trim())p.set('q',$('sq').value.trim());
+  if($('sCN').checked)p.set('china','1');
+  if($('sDrone').checked)p.set('drone','1');
+  const d=await j('/api/sources?'+p);
+  $('sInfo').textContent=`всего сайтов ${fmt(d.total)} · производителей БАС ${fmt(d.drone)} · Китай ${fmt(d.china)}`;
+  $('srows').innerHTML=(d.sources||[]).map(s=>{
+    const site=s.homepage||('https://'+s.domain);
+    const cnt=s.components?`<b>${fmt(s.components)}</b>`:'<span class="hint">—</span>';
+    const reg=s.china?'Китай':(REGION[(s.region||'').toLowerCase()]||s.region||'');
+    const seg=SEGMENT[s.segment]||s.segment||'';
+    return `<tr><td><b style="font-weight:600">${esc(s.brand||s.domain)}</b></td><td><a href="${esc(site)}" target="_blank" rel="noopener">${esc(s.domain)}</a></td><td>${esc(reg)}${reg&&seg?' · ':''}${esc(seg)}</td><td class="num">${cnt}</td></tr>`;
+  }).join('')||'<tr><td colspan="4" class="empty">Ничего не найдено</td></tr>';
+  $('smore').textContent=(d.sources||[]).length>=300?'Показаны первые 300 — уточните поиск.':'';
+}
+
+/* ---------- полнота ---------- */
+async function loadCoverage(){
+  const r=await j('/api/coverage');
+  const p=r.provenance||{},f=r.freshness||{};
+  $('covK').innerHTML=[[fmt(p.values),'характеристик в реестре'],[pct(p.with_source_share),'со ссылкой на источник'],[pct(p.name_derived_share),'выведено из названия модели'],[pct(p.needs_review_share),'помечено «проверить»']]
+    .map(([v,l])=>`<div class="kpi"><div class="val">${v}</div><div class="l">${l}</div></div>`).join('');
+  $('covRows').innerHTML=(r.categories||[]).map(c=>`<tr><td><b style="font-weight:600">${esc(c.label)}</b></td><td class="num">${fmt(c.components)}</td><td class="num">${fmt(c.brands)}</td>
+    <td><div class="bar" style="gap:8px;flex-wrap:nowrap"><div class="meter"><i style="width:${pct(c.fill)}"></i></div><span class="num" style="min-width:40px">${pct(c.fill)}</span></div></td>
+    <td><div class="bar" style="gap:8px;flex-wrap:nowrap"><div class="meter c"><i style="width:${pct(c.critical_fill)}"></i></div><span class="num" style="min-width:40px">${pct(c.critical_fill)}</span></div></td>
+    <td class="hint">${(c.weakest||[]).map(k=>esc(keyLabel(k))).join(', ')}</td></tr>`).join('');
+  $('covGaps').innerHTML=`${(r.gaps||[]).length?`<div class="sec" style="margin-top:0">Что собирать дальше</div><ul style="margin:0 0 8px;padding-left:18px">${r.gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
+    <div class="hint">Медианный возраст данных: ${dec(+f.median_age_days||0,1)} дн. · старше 90 дней: ${fmt(f.older_than_90_days)}</div>`;
+}
+
+/* ---------- API ---------- */
+async function loadAPI(){
+  const t=await j('/api/tool');
+  const RU={'/api/search':'ранжированный поиск с ключевыми характеристиками — начальная точка',
+    '/api/manufacturers':'справочник производителей БАС',
+    '/api/coverage':'полнота, свежесть и проверенность данных, пробелы',
+    '/api/categories':'категории с ожидаемыми и критичными полями',
+    '/api/components':'фильтр компонентов по категории, бренду, тексту',
+    '/api/component/{slug}':'все характеристики компонента с источником и доверием',
+    '/api/recommend':'подбор комплекта под ТЗ с проверкой совместимости',
+    '/api/check':'проверка сборки по 8 инженерным правилам',
+    '/api/grounding':'весь реестр для нейросети: значение, единица, доверие, источник',
+    '/api/stats':'количество по категориям и производителям'};
+  $('apiRows').innerHTML=(t.endpoints||[]).map(e=>{const k=e.path.split(/[?\s]/)[0];
+    return `<tr><td><code class="ep mono">${esc(e.method)} ${esc(e.path)}</code></td><td>${esc(RU[k]||e.use)}</td></tr>`}).join('');
+}
+
+/* ---------- старт и прямые ссылки ---------- */
+// ?view=catalog|build|check|sources|coverage|api &q= &cat= &brand= &c=<slug> &auw= &cells= &motors= &run=1 (rec=1 — прежняя форма)
+(async function(){
+  const u=new URLSearchParams(location.search);
+  if(u.get('q')){state.q=u.get('q');$('q').value=state.q}
+  if(u.get('cat'))state.cat=u.get('cat');
+  if(u.get('brand'))state.brand=u.get('brand');
+  if(u.get('cn')==='1')$('sCN').checked=true;
+  if(u.get('sq'))$('sq').value=u.get('sq');
+  await loadHead();loadList();
+  let v=u.get('view')||'catalog';
+  if(v==='components')v='catalog';
+  if(u.get('rec')==='1'&&!u.get('view'))v='build';
+  if(u.get('auw')||u.get('cells'))fillBuild({auw:u.get('auw'),cells:u.get('cells'),motors:u.get('motors')||4,ratio:u.get('ratio')});
+  show(v);
+  if(v==='build'&&(u.get('run')==='1'||u.get('rec')==='1')&&u.get('auw')&&u.get('cells'))await runBuild();
+  if(u.get('c'))openCard(u.get('c'));
+})();
+</script>
+</body>
+</html>

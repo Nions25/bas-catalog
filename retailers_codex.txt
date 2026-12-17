@@ -1,0 +1,8 @@
+# Магазины из ответов Codex (docs/06_Сравнение_в_Codex). Для: catalog bulk -sites retailers_codex.txt
+# Производитель берётся из названия товара, а не из имени магазина.
+https://www.getfpv.com
+https://rcdrone.top
+https://mydrone.ru
+https://www.rotorama.com
+https://chinadrone.com
+https://m.artcopter.com

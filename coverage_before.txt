@@ -1,0 +1,14 @@
+категория                      шт брендов  полнота  критичн.  слабые поля
+Пропеллер                    2286      36      49%       15%  blades, mount_shaft, mount_holes
+Аккумулятор                  1883      37      64%       68%  resistance
+Электромотор                 1014      45      27%       13%  voltage, current, power, max_thrust, resistance, mount_holes, poles, prop_size
+Регулятор (ESC)               791      55      39%       38%  current_peak, voltage, bec_output, connector
+Полётный контроллер           520      38      37%       16%  pwm_outputs, voltage_input, protocol, rx_protocol
+Готовый БПЛА (BNF/RTF)        442      32      39%        0%  max_thrust, rx_protocol, firmware
+Рама                          298      22      54%        0%  material
+GPS/компас                    280      35      31%       23%  interface, update_rate, compass, voltage_input
+Приёмник                      267      28      38%        8%  rx_protocol, channels, voltage_input
+Видеопередатчик (VTX)         205      26      52%       37%  channels
+FPV-камера                    196      20      60%       17%  voltage_input
+Модуль питания                 49      12      10%       12%  voltage_input, bec_output, current_sense, connector
+
