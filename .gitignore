@@ -15,3 +15,7 @@ proxy.env
 *.env
 .env
 /БАС_Комплект_Presentations_AI.pdf
+
+# --- presentation: kept locally, not published ---
+/docs/02_Презентация_БАС_Комплект.pdf
+/docs/05_Архив_ранних_версий/
