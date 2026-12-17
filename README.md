@@ -8,8 +8,8 @@
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-без_cgo-003B57?logo=sqlite&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-сервер-111111)
-![Компонентов](https://img.shields.io/badge/компонентов-11_800%2B-C8102E)
-![Производителей](https://img.shields.io/badge/производителей-100%2B-C8102E)
+![Компонентов](https://img.shields.io/badge/компонентов-16_800%2B-C8102E)
+![Производителей](https://img.shields.io/badge/производителей-120%2B-C8102E)
 
 </div>
 
@@ -23,7 +23,7 @@
 
 <div align="center">
 <img src="docs/03_Интерфейс_скриншоты/1_Каталог.png" width="49%" alt="Каталог компонентов">
-<img src="docs/03_Интерфейс_скриншоты/2_Карточка_компонента.png" width="49%" alt="Карточка компонента с источником и пометками «проверить»">
+<img src="docs/03_Интерфейс_скриншоты/2_Карточка_компонента.png" width="49%" alt="Карточка компонента с источником и пометками «сверить»">
 </div>
 
 ## Результат замера
