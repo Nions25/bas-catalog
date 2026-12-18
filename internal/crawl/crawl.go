@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"golang.org/x/net/html"
 
@@ -37,7 +38,13 @@ type Options struct {
 	Category      string
 	Gate          bool // apply the quality/relevance gate before saving
 	Trusted       bool // the site is a known drone brand (category may come from spec keys)
-	Log           func(string)
+	// Focus reads component URLs first, uses every sitemap the site announces,
+	// and stops when the site refuses or stops yielding.
+	Focus    bool
+	Patience int             // stop after this many pages in a row without a component (0 = never)
+	MaxTime  time.Duration   // wall-clock budget per site (0 = none)
+	Known    map[string]bool // product URLs already in the catalog: not read again
+	Log      func(string)
 }
 
 type Stats struct {
@@ -106,43 +113,75 @@ func Spider(start string, opt Options) (Stats, error) {
 		robotsURL := startU.Scheme + "://" + host + "/robots.txt"
 		if res, err := opt.Fetcher.Do(robotsURL); err == nil && res.Status == 200 {
 			rules = robots.Parse(res.Text, fetchx.UserAgent)
+			if d := time.Duration(rules.CrawlDelay * float64(time.Second)); d > opt.Fetcher.Delay {
+				opt.Fetcher.Delay = min(d, 30*time.Second) // the site asks for a slower pace
+			}
 		}
 	}
 	allowed := func(u *url.URL) bool {
-		if rules == nil {
-			return true
-		}
-		return rules.Allowed(u.Path)
+		return rules == nil || rules.Allowed(u.RequestURI())
 	}
 
 	visited := map[string]bool{}
+	queued := map[string]bool{} // focused crawl: links already in the frontier
 	noShopify := map[string]bool{}
-	var queue []item
-
-	if isSitemap(start) {
-		locs := fetchSitemap(start, &opt, 0)
-		sortProductFirst(locs)
-		for _, loc := range locs {
-			queue = append(queue, item{loc, opt.MaxDepth}) // leaves: parse, don't expand
-		}
-		opt.Log("sitemap: " + itoa(len(queue)) + " URL(s)")
-		if len(queue) == 0 { // no sitemap — discover from the homepage instead
-			home := startU.Scheme + "://" + host + "/"
-			opt.Log("no sitemap, falling back to " + home)
-			queue = append(queue, item{home, 0})
-		}
-	} else {
-		queue = append(queue, item{start, 0})
+	var queue frontier
+	rank := func(string) int { return 0 } // plain crawl: one queue, in order
+	if opt.Focus {
+		rank = focusRank
 	}
 
-	for len(queue) > 0 && stats.Fetched < opt.MaxPages {
-		it := queue[0]
-		queue = queue[1:]
+	home := startU.Scheme + "://" + host + "/"
+	if isSitemap(start) {
+		var locs []string
+		leaf := opt.MaxDepth // leaves: parse, don't expand
+		if opt.Focus {
+			var announced []string
+			if rules != nil {
+				announced = rules.Sitemaps
+			}
+			locs = siteURLs(start, announced, opt.Fetcher, opt.Log)
+			leaf = max(opt.MaxDepth-1, 0) // a sitemap may list only categories
+		} else {
+			locs = fetchSitemap(start, &opt, 0)
+			sortProductFirst(locs)
+		}
+		for _, loc := range locs {
+			queue.push(item{loc, leaf}, rank(loc))
+		}
+		opt.Log("sitemap: " + itoa(queue.n) + " URL(s)")
+		if queue.n == 0 { // no sitemap — discover from the homepage instead
+			opt.Log("no sitemap, falling back to " + home)
+			queue.push(item{home, 0}, 0)
+		}
+	} else {
+		queue.push(item{start, 0}, 0)
+	}
+
+	began := time.Now()
+	lastHit, errRow := 0, 0
+	for queue.n > 0 && stats.Fetched < opt.MaxPages {
+		if opt.Patience > 0 && stats.Fetched-lastHit > opt.Patience {
+			opt.Log("stop: no new components for a while")
+			break
+		}
+		if opt.MaxTime > 0 && time.Since(began) > opt.MaxTime {
+			opt.Log("stop: time budget used")
+			break
+		}
+		if opt.Focus && errRow >= 15 {
+			opt.Log("stop: the site keeps refusing") // do not hammer it
+			break
+		}
+		it := queue.pop()
 		nu := normalize(it.url)
 		if visited[nu] {
 			continue
 		}
 		visited[nu] = true
+		if opt.Known[nu] {
+			continue
+		}
 
 		pu, err := url.Parse(nu)
 		if err != nil {
@@ -165,6 +204,7 @@ func Spider(start string, opt Options) (Stats, error) {
 				if c, err := shopify.Fetch(opt.Fetcher, nu); err == nil {
 					comp = c
 					stats.Fetched++
+					errRow = 0
 					// the JSON carries only the description; the spec table is often
 					// rendered into the page from product metafields
 					if bulk.NeedsPage(comp, 5) {
@@ -184,22 +224,27 @@ func Spider(start string, opt Options) (Stats, error) {
 			res, err := opt.Fetcher.Do(nu)
 			if err != nil {
 				stats.Errors++
+				errRow++
 				opt.Log("error: " + nu + " — " + err.Error())
 				continue
 			}
 			if res.Status >= 400 {
 				stats.Errors++
+				if res.Status != 404 && res.Status != 410 { // a stale sitemap entry is not a refusal
+					errRow++
+				}
 				opt.Log("error: " + nu + " — HTTP " + itoa(res.Status))
 				continue
 			}
 			stats.Fetched++
+			errRow = 0
 			pageText = res.Text
 			comp = htmlparse.Parse(res.Text, nu, res.FetchedAt, "", opt.Category, res.Encoding)
 		}
 		isProduct := len(comp.Params) >= opt.MinSpecs &&
 			(opt.Pattern == nil || opt.Pattern.MatchString(nu))
 		if isProduct && opt.Gate {
-			if v := quality.AssessSite(comp.Name, comp.Category, CanonCount(comp), opt.Trusted || Trusted(nu, nil)); !v.OK {
+			if v := quality.AssessPage(comp.Name, comp.Category, CanonCount(comp), opt.Trusted || Trusted(nu, nil), nu); !v.OK {
 				isProduct = false
 				stats.Rejected++
 				opt.Log("gate-reject: " + nu + " — " + v.Reason)
@@ -211,21 +256,34 @@ func Spider(start string, opt Options) (Stats, error) {
 				opt.Log("save-error: " + nu + " — " + err.Error())
 			} else {
 				stats.Components++
+				lastHit = stats.Fetched
 				opt.Log("COMPONENT [" + comp.Category + "] " + comp.Name + " (" + itoa(len(comp.Params)) + " params)")
 			}
 		} else {
 			stats.NonProduct++
+			if opt.Focus && listHint.MatchString(nu) {
+				lastHit++ // reading a listing is not a miss
+			}
 			opt.Log("page: " + nu + " (" + itoa(len(comp.Params)) + " pairs)")
 		}
 
 		if it.depth < opt.MaxDepth && pageText != "" {
 			links := extractLinks(pageText, pu)
-			sortProductFirst(links)
+			if !opt.Focus {
+				sortProductFirst(links)
+			}
 			for _, link := range links {
 				ln := normalize(link)
-				if !visited[ln] {
-					queue = append(queue, item{ln, it.depth + 1})
+				if visited[ln] || (opt.Focus && queued[ln]) {
+					continue
 				}
+				if opt.Focus {
+					queued[ln] = true
+					if lu, err := url.Parse(ln); err != nil || !SameSite(lu.Host, host) {
+						continue
+					}
+				}
+				queue.push(item{ln, it.depth + 1}, rank(ln))
 			}
 		}
 	}

@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/net/html"
 
@@ -216,6 +217,7 @@ func ExtractPairs(root *html.Node) []kv {
 				}
 			}
 		}
+		pairs = append(pairs, brPairs(root)...)
 		pairs = dropJunk(pairs)
 	}
 
@@ -327,7 +329,73 @@ func extractProfiled(root *html.Node, p *profiles.Profile) []kv {
 	return out
 }
 
+// brPairs reads "KV: 1750<br>Weight: 33g<br>…" blocks, the usual way a shop
+// types specs into a description field. One stray line is not a spec block.
+func brPairs(root *html.Node) []kv {
+	var out []kv
+	for _, tag := range []string{"p", "div", "li", "td"} {
+		for _, el := range findAll(root, tag) {
+			var lines []string
+			var cur strings.Builder
+			brs := 0
+			for c := el.FirstChild; c != nil; c = c.NextSibling {
+				if c.Type == html.ElementNode && c.Data == "br" {
+					brs++
+					lines = append(lines, cur.String())
+					cur.Reset()
+					continue
+				}
+				if c.Type == html.TextNode {
+					cur.WriteString(c.Data)
+				} else if c.Type == html.ElementNode && c.Data != "script" && c.Data != "style" {
+					cur.WriteString(textOf(c))
+				}
+			}
+			if brs == 0 {
+				continue
+			}
+			lines = append(lines, cur.String())
+			var block []kv
+			for _, l := range lines {
+				l = strings.TrimLeft(strings.Join(strings.Fields(l), " "), "-–—•·*● ")
+				if m := lineKV.FindStringSubmatch(l); m != nil {
+					k, v := strings.TrimSpace(m[1]), strings.TrimSpace(m[2])
+					if k != "" && v != "" && len([]rune(k)) <= 40 && len([]rune(v)) <= 80 {
+						block = append(block, kv{k, v})
+					}
+				}
+			}
+			if len(block) >= 2 {
+				out = append(out, block...)
+			}
+		}
+	}
+	return out
+}
+
+// productName is the page's h1, unless no h1 has anything to do with the page
+// title: some shop themes put h1 on their "About us" footer blocks, and then
+// the title the shop gives to search engines is the product name.
 func productName(root *html.Node) string {
+	og := ""
+	for _, m := range findAll(root, "meta") {
+		if strings.EqualFold(attr(m, "property"), "og:title") && og == "" {
+			og = strings.TrimSpace(attr(m, "content"))
+		}
+	}
+	if h1s := findAll(root, "h1"); og != "" && len(h1s) > 1 {
+		for _, n := range h1s {
+			if t := textOf(n); t != "" && sharesWord(t, og) {
+				return t
+			}
+		}
+		for _, sep := range []string{" | ", " – ", " — ", " - "} {
+			if i := strings.LastIndex(og, sep); i > 0 {
+				return strings.TrimSpace(og[:i]) // drop the shop's name
+			}
+		}
+		return og
+	}
 	for _, tag := range []string{"h1", "title"} {
 		for _, n := range findAll(root, tag) {
 			if t := textOf(n); t != "" {
@@ -341,6 +409,32 @@ func productName(root *html.Node) string {
 		}
 	}
 	return ""
+}
+
+// sharesWord reports whether two titles have a word of three or more letters
+// (or a model number) in common.
+func sharesWord(a, b string) bool {
+	words := func(s string) map[string]bool {
+		m := map[string]bool{}
+		for _, w := range strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+			return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+		}) {
+			if len([]rune(w)) >= 3 {
+				m[w] = true
+			}
+		}
+		return m
+	}
+	wb := words(b)
+	if len(wb) == 0 {
+		return true
+	}
+	for w := range words(a) {
+		if wb[w] {
+			return true
+		}
+	}
+	return false
 }
 
 func langOf(root *html.Node, text string) string {

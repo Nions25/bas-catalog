@@ -5,9 +5,11 @@ cd /opt/bas-catalog || exit 1
 mkdir -p logs
 LOG=logs/discover-$(date +%F).log
 HUBS=""
-[ -f hubs_cn.txt ] && HUBS="-hubs hubs_cn.txt"
+HF=hubs_world.txt; [ -f "$HF" ] || HF=hubs_cn.txt
+[ -f "$HF" ] && HUBS="-hubs $HF -hub-pages 600 -hub-time 40m"
 SEEDS=""
 [ -f gpt_seeds_cn.txt ] && SEEDS="-seeds gpt_seeds_cn.txt"
+[ -f seeds_world.txt ] && SEEDS="-seeds gpt_seeds_cn.txt,seeds_world.txt"
 while true; do
   echo "=== $(date -u '+%F %T') discover" >> "$LOG"
   ./catalog discover -db cat.db -target 10000 -workers 48 -checks 20000 -timeout 20s $HUBS $SEEDS >> "$LOG" 2>&1

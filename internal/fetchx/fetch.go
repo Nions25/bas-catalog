@@ -96,6 +96,7 @@ type Fetcher struct {
 
 	mu         sync.Mutex
 	directHost map[string]bool // hosts the proxy cannot tunnel: go direct at once
+	shared     *http.Client    // direct requests reuse connections; proxied ones must not
 }
 
 func (f *Fetcher) isDirect(rawURL string) bool {
@@ -137,11 +138,22 @@ func (f *Fetcher) retries() int {
 }
 
 func (f *Fetcher) clientFor(forceNewIP, direct bool) *http.Client {
+	viaProxy := f.Proxy != nil && !direct
+	if !viaProxy {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		if f.shared != nil {
+			return f.shared
+		}
+	}
 	tr := &http.Transport{
 		TLSHandshakeTimeout:   15 * time.Second,
 		ResponseHeaderTimeout: 20 * time.Second,
+		IdleConnTimeout:       60 * time.Second,
+		MaxIdleConns:          32,
+		DisableKeepAlives:     viaProxy, // a fresh connection per request is what rotates the exit IP
 	}
-	if f.Proxy != nil && !direct {
+	if viaProxy {
 		pu := f.Proxy.attemptURL(forceNewIP)
 		tr.Proxy = http.ProxyURL(pu)
 	}
@@ -153,7 +165,11 @@ func (f *Fetcher) clientFor(forceNewIP, direct bool) *http.Client {
 			tr.TLSHandshakeTimeout = to
 		}
 	}
-	return &http.Client{Timeout: to, Transport: tr}
+	c := &http.Client{Timeout: to, Transport: tr}
+	if !viaProxy {
+		f.shared = c
+	}
+	return c
 }
 
 // banned reports status codes that warrant rotating to a fresh IP and retrying.

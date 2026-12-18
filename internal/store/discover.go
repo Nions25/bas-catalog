@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"strings"
 	"time"
 )
 
@@ -190,9 +191,22 @@ type Found struct {
 
 // DiscoverUncrawled lists relevant discovered sites not crawled yet,
 // Chinese sites first.
-func (s *Store) DiscoverUncrawled(n int) ([]Found, error) {
+//
+// With deep, the sites last read by the old 40-page spider are returned instead; with
+// only, exactly the named ones.
+func (s *Store) DiscoverUncrawled(n int, deep bool, only []string) ([]Found, error) {
+	cond, args := "crawl_status IS NULL", []any{}
+	if deep {
+		cond = "crawl_status IN ('spider','error')"
+	}
+	if len(only) > 0 {
+		cond = "domain IN (?" + strings.Repeat(",?", len(only)-1) + ")"
+		for _, d := range only {
+			args = append(args, d)
+		}
+	}
 	rows, err := s.db.Query(`SELECT domain, COALESCE(base_url,''), COALESCE(segment,''), china FROM discover
-	  WHERE status='ok' AND drone=1 AND crawl_status IS NULL ORDER BY china DESC, drone_score DESC LIMIT ?`, n)
+	  WHERE status='ok' AND drone=1 AND `+cond+` ORDER BY china DESC, drone_score DESC LIMIT ?`, append(args, n)...)
 	if err != nil {
 		return nil, err
 	}
@@ -292,3 +306,25 @@ func (s *Store) DiscoverSample(relevantOnly bool, n int) ([]Checked, error) {
 	}
 	return out, rows.Err()
 }
+
+// DiscoverNoAPI lists sites already found to have no public store API, so the
+// nightly import does not probe each of them again.
+func (s *Store) DiscoverNoAPI() map[string]bool {
+	out := map[string]bool{}
+	rows, err := s.db.Query("SELECT domain FROM discover WHERE crawl_status IN ('spider','" + DeepSpider + "')")
+	if err != nil {
+		return out // no discovery table yet
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var d string
+		if rows.Scan(&d) == nil {
+			out[d] = true
+		}
+	}
+	return out
+}
+
+// DeepSpider marks a site read by the focused spider (the earlier mark,
+// "spider", meant at most 40 pages).
+const DeepSpider = "spider2"

@@ -8,7 +8,7 @@ while true; do
   LEFT=$2
   if [ "$LEFT" -gt 0 ]; then
     echo "=== $(date -u '+%F %T') crawl-found, осталось $LEFT" >> "$LOG"
-    ./catalog crawl-found -db cat.db -n 200 -workers 10 -no-proxy >> "$LOG" 2>&1
+    ./catalog crawl-found -db cat.db -n 300 -workers 24 -no-proxy >> "$LOG" 2>&1
   else
     # поиск ещё идёт или закончен: если обе службы простаивают — выходим
     if ! systemctl is-active --quiet bas-catalog-discover; then

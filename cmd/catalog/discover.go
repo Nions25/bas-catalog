@@ -442,8 +442,13 @@ func cmdCrawlFound(args []string) {
 	db := fs.String("db", "catalog.db", "SQLite path")
 	n := fs.Int("n", 200, "sites to crawl in this run")
 	workers := fs.Int("workers", 8, "sites crawled in parallel")
-	per := fs.Int("per", 40, "page budget per site without a store API")
-	max := fs.Int("max", 3000, "max products per store API")
+	per := fs.Int("per", 1500, "page budget per site without a store API")
+	patience := fs.Int("patience", 80, "leave a site after this many pages in a row without a component")
+	siteTime := fs.Duration("site-time", 40*time.Minute, "time budget per site without a store API")
+	deep := fs.Bool("deep", false, "instead of new sites, revisit those the old shallow spider (40 pages) went through")
+	only := fs.String("only", "", "comma-separated discovered domains to crawl, whatever their state")
+	verbose := fs.Bool("v", false, "log every page of the spider")
+	max := fs.Int("max", 20000, "max products per store API")
 	delay := fs.Float64("delay", 0.4, "politeness delay per request, seconds")
 	px := addProxyFlags(fs)
 	fs.Parse(args)
@@ -451,8 +456,22 @@ func cmdCrawlFound(args []string) {
 	die(err)
 	defer st.Close()
 	die(st.EnsureDiscover())
-	todo, err := st.DiscoverUncrawled(*n)
+	var wanted []string
+	for _, d := range strings.Split(*only, ",") {
+		if d = strings.TrimSpace(d); d != "" {
+			wanted = append(wanted, d)
+		}
+	}
+	todo, err := st.DiscoverUncrawled(*n, *deep, wanted)
 	die(err)
+	// pages already in the catalog (live or quarantined) are not read again
+	known := map[string]bool{}
+	rows, err := st.ListAllComponents()
+	die(err)
+	for _, r := range rows {
+		known[r.ProductURL] = true
+	}
+	rows = nil
 	trusted := st.TrustedDomains()
 	fmt.Printf("crawl-found: %d сайтов, %d потоков\n", len(todo), *workers)
 
@@ -462,16 +481,28 @@ func cmdCrawlFound(args []string) {
 		comps  int
 		detail string
 	}
-	jobs := make(chan store.Found)
+	// supplier sub-sites of one portal share its servers: they get a small
+	// pool of their own instead of every worker at once
+	perBase := map[string]int{}
+	for _, s := range todo {
+		perBase[crawl.BaseDomainOf(s.Domain)]++
+	}
+	portal := func(s store.Found) bool { return perBase[crawl.BaseDomainOf(s.Domain)] > 3 }
+	jobs, portalJobs := make(chan store.Found), make(chan store.Found)
 	out := make(chan result)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	o := bulkOpts{max: *max, pageMin: 5, pages: true}
-	for w := 0; w < *workers; w++ {
+	const portalWorkers = 4
+	for w := 0; w < *workers+portalWorkers; w++ {
 		wg.Add(1)
+		in := jobs
+		if w >= *workers {
+			in = portalJobs
+		}
 		go func() {
 			defer wg.Done()
-			for s := range jobs {
+			for s := range in {
 				f, err := px.fetcher(*delay)
 				if err != nil {
 					out <- result{s, "error", 0, err.Error()}
@@ -492,20 +523,32 @@ func cmdCrawlFound(args []string) {
 				stats, err := crawl.Spider(base+"/sitemap.xml", crawl.Options{
 					Store: st, Fetcher: f, MaxPages: *per, MaxDepth: 2, SameHost: true,
 					MinSpecs: 4, RespectRobots: true, Gate: true, Trusted: isTrusted,
+					Focus: true, Patience: *patience, MaxTime: *siteTime, Known: known,
+					Log: func(m string) {
+						if *verbose {
+							fmt.Printf("    %s: %s\n", s.Domain, m)
+						}
+					},
 				})
 				if err != nil {
 					out <- result{s, "error", stats.Components, err.Error()}
 					continue
 				}
-				out <- result{s, "spider", stats.Components, fmt.Sprintf("стр %d, компонентов %d, отсеяно %d", stats.Fetched, stats.Components, stats.Rejected)}
+				out <- result{s, store.DeepSpider, stats.Components, fmt.Sprintf("стр %d, компонентов %d, отсеяно %d", stats.Fetched, stats.Components, stats.Rejected)}
 			}
 		}()
 	}
-	go func() {
+	feed := func(ch chan store.Found, want bool) {
 		for _, s := range todo {
-			jobs <- s
+			if portal(s) == want {
+				ch <- s
+			}
 		}
-		close(jobs)
+		close(ch)
+	}
+	go feed(jobs, false)
+	go feed(portalJobs, true)
+	go func() {
 		wg.Wait()
 		close(out)
 	}()

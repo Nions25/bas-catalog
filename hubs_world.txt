@@ -1,0 +1,31 @@
+# Хабы второй волны: справочники магазинов и поставщиков БАС по всему миру.
+# Обходятся в пределах своего сайта с учётом robots.txt.
+https://www.diyfpv.com/fpv-stores
+https://fpvindia.github.io/fpv-docs/00-shopping-stores/_index.en.html
+https://www.unmannedsystemstechnology.com/supplier-directory/
+https://www.unmannedsystemstechnology.com/expo/drone-motors/
+https://www.unmannedsystemstechnology.com/expo/uav-autopilot-systems/
+https://www.unmannedsystemstechnology.com/expo/electronic-speed-controllers-esc/
+https://www.unmannedsystemstechnology.com/expo/drone-batteries/
+https://www.unmannedsystemstechnology.com/expo/drone-propellers/
+https://www.unmannedsystemstechnology.com/expo/gnss-receivers/
+https://www.unmannedsystemstechnology.com/category/supplier-directory/data-communications/wireless-datalink-modems/
+https://www.airframer.com/supply_chain/category/uav-control-software
+https://ardupilot.org/copter/docs/common-autopilots.html
+https://docs.px4.io/main/en/flight_controller/
+https://www.expresslrs.org/hardware/hardware-selection/
+https://rotorbuilds.com/
+https://www.getfpv.com/learn/
+https://www.dronetrest.com/
+https://discuss.ardupilot.org/
+https://www.rcgroups.com/uav-unmanned-aerial-vehicles-238/
+https://www.made-in-china.com/products-search/hot-china-products/Uav_Motor.html
+https://www.made-in-china.com/products-search/hot-china-products/Uav_Battery.html
+https://www.made-in-china.com/products-search/hot-china-products/Uav_Propeller.html
+https://www.made-in-china.com/products-search/hot-china-products/Drone_Camera.html
+https://www.made-in-china.com/products-search/hot-china-products/Drone_Frame.html
+https://www.made-in-china.com/products-search/hot-china-products/Drone_Parts.html
+https://www.made-in-china.com/products-search/hot-china-products/Uav_Datalink.html
+https://www.made-in-china.com/products-search/hot-china-products/Rc_Receiver.html
+https://www.made-in-china.com/products-search/hot-china-products/Gnss_Module.html
+https://www.made-in-china.com/products-search/hot-china-products/Fpv_Camera.html

@@ -337,7 +337,7 @@ func cmdCrawl(args []string) {
 			continue
 		}
 		if *gate {
-			if v := quality.AssessSite(comp.Name, comp.Category, crawl.CanonCount(comp), crawl.Trusted(url, drone)); !v.OK {
+			if v := quality.AssessPage(comp.Name, comp.Category, crawl.CanonCount(comp), crawl.Trusted(url, drone), url); !v.OK {
 				rejected++
 				fmt.Printf("  GATE %s — %s\n", url, v.Reason)
 				continue
@@ -498,6 +498,7 @@ func cmdHarvest(args []string) {
 				s, err := crawl.Spider(start, crawl.Options{
 					Store: st, Fetcher: f, MaxPages: *per, MaxDepth: 2, SameHost: true,
 					MinSpecs: 4, RespectRobots: true, Gate: true, Trusted: true,
+					Focus: true, Patience: 150, MaxTime: 45 * time.Minute,
 				})
 				results <- result{br, s, err}
 			}
@@ -656,7 +657,7 @@ func cmdClean(args []string) {
 		if *dry {
 			canon += len(extra)
 		}
-		v := quality.AssessSite(r.Name, r.Category, canon, crawl.Trusted(r.ProductURL, drone))
+		v := quality.AssessPage(r.Name, r.Category, canon, crawl.Trusted(r.ProductURL, drone), r.ProductURL)
 		auto := strings.HasPrefix(r.StatusReason, "auto:")
 		switch {
 		case !v.OK && r.Status == "ok":

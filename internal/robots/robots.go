@@ -22,6 +22,7 @@ type group struct {
 type Rules struct {
 	rules      []rule
 	CrawlDelay float64
+	Sitemaps   []string // Sitemap: lines (they apply to every agent)
 }
 
 // Parse selects the group matching ua (or "*") and returns its rules.
@@ -30,6 +31,7 @@ func Parse(body, ua string) *Rules {
 	var groups []*group
 	var cur *group
 	lastWasAgent := false
+	var maps []string
 
 	for _, ln := range strings.Split(body, "\n") {
 		if i := strings.IndexByte(ln, '#'); i >= 0 {
@@ -46,6 +48,8 @@ func Parse(body, ua string) *Rules {
 		k = strings.ToLower(strings.TrimSpace(k))
 		v = strings.TrimSpace(v)
 		switch k {
+		case "sitemap":
+			maps = append(maps, v)
 		case "user-agent":
 			if !lastWasAgent {
 				cur = &group{}
@@ -86,29 +90,47 @@ func Parse(body, ua string) *Rules {
 		chosen = star
 	}
 	if chosen == nil {
-		return &Rules{}
+		return &Rules{Sitemaps: maps}
 	}
-	return &Rules{rules: chosen.rules, CrawlDelay: chosen.delay}
+	return &Rules{rules: chosen.rules, CrawlDelay: chosen.delay, Sitemaps: maps}
 }
 
-// Allowed reports whether path may be fetched (longest match wins; tie -> allow).
+// Allowed reports whether a path (with query) may be fetched: longest matching
+// pattern wins, a tie allows. "*" matches any run of characters and a final
+// "$" anchors the end, as in RFC 9309.
 func (r *Rules) Allowed(path string) bool {
 	if r == nil {
 		return true
 	}
-	best := rule{allow: true}
-	bestLen := -1
+	best, bestLen := true, -1
 	for _, rl := range r.rules {
-		p := strings.TrimRight(rl.path, "*")
-		if p == "" {
+		if rl.path == "" {
 			continue // empty Disallow = allow everything
 		}
-		if strings.HasPrefix(path, p) && len(p) > bestLen {
-			bestLen, best = len(p), rl
+		if n := len(rl.path); match(rl.path, path) && (n > bestLen || n == bestLen && rl.allow) {
+			bestLen, best = n, rl.allow
 		}
 	}
-	if bestLen == -1 {
-		return true
+	return best
+}
+
+func match(pattern, path string) bool {
+	anchored := strings.HasSuffix(pattern, "$")
+	pattern = strings.TrimSuffix(pattern, "$")
+	parts := strings.Split(pattern, "*")
+	if !strings.HasPrefix(path, parts[0]) {
+		return false
 	}
-	return best.allow
+	rest := path[len(parts[0]):]
+	for i, p := range parts[1:] {
+		if anchored && i == len(parts)-2 {
+			return strings.HasSuffix(rest, p)
+		}
+		j := strings.Index(rest, p)
+		if j < 0 {
+			return false
+		}
+		rest = rest[j+len(p):]
+	}
+	return !anchored || rest == ""
 }

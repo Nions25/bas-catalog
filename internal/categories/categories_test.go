@@ -38,3 +38,34 @@ func TestFromText(t *testing.T) {
 		}
 	}
 }
+
+func TestFromTextOtherLanguages(t *testing.T) {
+	for name, want := range map[string]string{
+		"Brushless Regler 40A BLHeli_S":  "esc",
+		"SLS Quantum LiPo Akku 6S 22,2V": "battery",
+		"Hélices Gemfan 51466":           "propeller",
+		"Moteur T-Motor F60 Pro":         "motor",
+		"Eliche HQ Durable 5x4.3x3":      "propeller",
+		"FrSky Empfänger R-XSR":          "rx",
+		"Śmigła Gemfan Hurricane":        "propeller",
+		"Бесколлекторный мотор 2207":     "motor",
+		"Аккумулятор Li-Po 6S":           "battery",
+		"EMAX ブラシレスモーター RS2205":          "motor",
+		"Ladegerät für LiPo Akku":        "",
+		"Зарядное устройство для аккумулятора Li-Po": "",
+		"Antennen Halterung": "",
+		"Batería Lipo 2S 2200mAh 30C CNHL conector T/Dean":          "battery",
+		"Gens ace 3500mAh 4S LiFe Akku| XT60 Stecker | TX":          "battery",
+		"LiPo Pro 6S Battery":                                       "battery",
+		"GEPRC TriPro6 O4 Pro 6-Inch Long Range FPV Drone with GPS": "drone",
+		"GEPRC Cinebot35 O4 Pro Quadcopter - Choose Receiver":       "drone",
+		"SpeedyBee F405 V4 Stack":                                   "fc",
+	} {
+		if got := FromText(name); got != want {
+			t.Errorf("FromText(%q) = %q, want %q", name, got, want)
+		}
+	}
+	if !GroundOrWater("Huina 2S 7.4V 600mAh Battery") || GroundOrWater("Hobbywing XRotor 40A") {
+		t.Error("GroundOrWater")
+	}
+}

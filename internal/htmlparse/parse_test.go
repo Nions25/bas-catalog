@@ -57,3 +57,15 @@ func TestParseClassifiesMotor(t *testing.T) {
 		}
 	}
 }
+
+func TestBrLinesAndFooterH1(t *testing.T) {
+	const page = `<html><head><title>Emax ECO II 2004 Motor - Shop</title><meta property="og:title" content="Emax ECO II 2004 Motor - Shop"/></head>
+<body><div class="d">KV: 1750KV<br/>- Weight: 33g<br>Max current: 24A<br>Voltage: 6S</div><h1>About us</h1><h1>Contact us</h1></body></html>`
+	c := Parse(page, "https://shop.example/p/1", "", "", "", "utf-8")
+	if c.Name != "Emax ECO II 2004 Motor" {
+		t.Errorf("name = %q", c.Name)
+	}
+	if len(c.Params) != 5 { // four lines + stator size from the title
+		t.Errorf("params = %d, want 5: %+v", len(c.Params), c.Params)
+	}
+}

@@ -60,7 +60,7 @@ func bulkImport(f *fetchx.Fetcher, st *store.Store, mu *sync.Mutex, d, verified 
 				}
 			}
 		}
-		v := quality.AssessSite(c.Name, c.Category, crawl.CanonCount(c), isTrusted)
+		v := quality.AssessPage(c.Name, c.Category, crawl.CanonCount(c), isTrusted, p.URL)
 		if !v.OK {
 			r.rejct++
 			reason := v.Reason
@@ -113,8 +113,12 @@ func cmdBulk(args []string) {
 			}
 		}
 	} else {
+		noAPI := st.DiscoverNoAPI()
 		for d := range st.DroneDomains() {
 			s := status[d]
+			if noAPI[d] {
+				continue // the spider looks after these
+			}
 			if s[0] == "parked" || s[0] == "dead" {
 				continue
 			}

@@ -182,17 +182,17 @@ var textRules = []struct {
 	cat string
 	re  *regexp.Regexp
 }{
-	{"fc", regexp.MustCompile(`(?i)\b(flight controll?er|fc|autopilot|pixhawk|stack|aio|[fh][47]\d\d)\b|飞控`)},
-	{"esc", regexp.MustCompile(`(?i)\b(esc|4-?in-?1|speed controller)\b|电调`)},
-	{"vtx", regexp.MustCompile(`(?i)\b(vtx|video transmitter|fpv transmitter|digital vtx|air unit|vtx kit|avatar hd(?: pro| mini| 1s lite)? kit(?: v2)?|o[34] (?:pro )?air unit|5\.8\s?g(hz)?)\b|图传`)},
-	{"rx", regexp.MustCompile(`(?i)\b(receiver|rx|elrs receiver)\b|接收机`)},
+	{"fc", regexp.MustCompile(`(?i)\b(flight controll?er|fc|autopilot|pixhawk|stack|aio|[fh][47]\d\d|flug(?:steuerung|controller)|contr[oô]leur de vol|controlador(?:a|es)? de v(?:uelo|oo)|kontroler lotu|[řr]ídic[íi] jednotka)\b|飞控|フライトコントローラ|비행\s?컨트롤러|пол[её]тн\S* контроллер`)},
+	{"esc", regexp.MustCompile(`(?i)\b(esc|4-?in-?1|speed controller|\w*regler|variador(?:es)?|regolator[ei]|regulator(?:y)? (?:obrotów|otáček))\b|电调|변속기|регулятор\S* (?:оборот|хода|скорост)`)},
+	{"vtx", regexp.MustCompile(`(?i)\b(vtx|video transmitter|fpv transmitter|digital vtx|air unit|vtx kit|avatar hd(?: pro| mini| 1s lite)? kit(?: v2)?|o[34] (?:pro )?air unit|5\.8\s?g(hz)?|videosender|transmisor de v[ií]deo)\b|图传|映像送信|영상송신|видеопередатчик`)},
+	{"rx", regexp.MustCompile(`(?i)\b(receiver|rx|elrs receiver|empf[äa]e?nger|r[ée]cepteur|receptor|odbiornik|p[řr]ij[íi]ma[čc]|ricevente)\b|接收机|受信機|수신기|при[её]мник`)},
 	{"gps", regexp.MustCompile(`(?i)\b(gps|gnss|rtk|compass module)\b|定位模块`)},
-	{"camera", regexp.MustCompile(`(?i)\b(fpv camera|camera|cam)\b|摄像头|相机`)},
+	{"camera", regexp.MustCompile(`(?i)\b(fpv camera|camera|cam|kamer[ay]|c[áa]mara)\b|摄像头|相机|カメラ|카메라|камера`)},
 	{"power_module", regexp.MustCompile(`(?i)\b(pdb|power module|power distribution|bec module)\b|电源模块`)},
-	{"propeller", regexp.MustCompile(`(?i)\b(propellers?|props?)\b|螺旋桨|桨叶`)},
-	{"battery", regexp.MustCompile(`(?i)\b(lipo|li-?ion|lihv|batter(y|ies)|\d{3,6}\s?mah)\b|电池`)},
-	{"motor", regexp.MustCompile(`(?i)\b(motors?|brushless|\d{3,5}\s?kv)\b|电机|马达`)},
-	{"frame", regexp.MustCompile(`(?i)\b(frame|airframe|frame kit)\b|机架`)},
+	{"propeller", regexp.MustCompile(`(?i)\b(propellers?|props?|h[ée]lices?|elich?[ae]|luftschrauben?|vrtul[eí]\w*|propellere)\b|螺旋桨|桨|プロペラ|프로펠러|śmig[łi]|пропеллер|воздушн\S* винт`)},
+	{"battery", regexp.MustCompile(`(?i)\b(lipo|li-?ion|lihv|batter(y|ies)|\d{3,6}\s?mah|\w*akkus?|bater[ií]as?|baterie|batterien?|batteri|accu)\b|电池|バッテリー|배터리|аккумулятор`)},
+	{"motor", regexp.MustCompile(`(?i)\b(motors?|brushless|\d{3,5}\s?kv|\w*motoren|moteurs?|motor[ei]|motores|silnik\w*|elmotor)\b|电机|马达|モーター|모터|электродвигател|электромотор|бесколлекторн`)},
+	{"frame", regexp.MustCompile(`(?i)\b(frame|airframe|frame kit|rahmen|telaio|r[áa]ma?)\b|机架|フレーム|프레임|карбонов\S* рам|рама `)},
 }
 
 // accessory marks items that mention a component but are not one ("battery
@@ -203,7 +203,7 @@ var accessory = regexp.MustCompile(`(?i)\b(box|case|bag|backpack|strap|charger|c
 var completeDrone = regexp.MustCompile(`(?i)\b(bnf|rtf|pnp|arf|ready to fly|quadcopter|hexacopter|octocopter|fpv drone|drone|quad|toothpick|cinewhoop|uav|vtol)\b|无人机|整机`)
 
 // partWord: a title naming a part ("quadcopter frame", "drone motor") is the part.
-var partWord = regexp.MustCompile(`(?i)\b(frame|propellers?|props?|motors?|batter(y|ies)|lipo|esc|flight controll?er|receiver|camera|vtx|gps|telemetry|radio|modem|datalink|module|gimbal|canister|spool|parachute)\b|机架|电机|电池|飞控|电调`)
+var partWord = regexp.MustCompile(`(?i)\b(frame|propellers?|props?|motors?|batter(y|ies)|lipo|esc|flight controll?er|receiver|camera|vtx|gps|telemetry|radio|modem|datalink|module|gimbal|canister|spool|parachute|\w*akkus?|\w*regler|\w*motoren|moteurs?|motor[ei]|motores|silnik\w*|h[ée]lices?|elich?[ae]|bater[ií]as?|baterie|batteri[ae]?n?|empf[äa]nger|kamer[ay]|c[áa]mara|rahmen|telaio)\b|机架|电机|电池|飞控|电调|モーター|バッテリー|プロペラ|フレーム|受信機|カメラ|모터|배터리|프로펠러|변속기|двигател|аккумулятор|пропеллер|регулятор|камера|при[её]мник`)
 
 // FromText infers a category from a product title (and optional extra text
 // such as a shop's product_type). "" if none or if it is an accessory.
@@ -239,7 +239,8 @@ func FromText(texts ...string) string {
 func head(t string) string {
 	l := strings.ToLower(t)
 	cut := len(l)
-	for _, sep := range []string{" with ", " w/ ", " for ", " & ", " and ", " supports ", " support ", ", ", " compatible", " incl", "(", " + ", " | ", " - ", " – "} {
+	for _, sep := range []string{" with ", " w/ ", " for ", " & ", " and ", " supports ", " support ", ", ", " compatible", " incl", "(", " + ", " | ", "| ", " - ", " – ",
+		" avec ", " con ", " mit ", " med ", " pour ", " para ", " für ", " per ", " met ", " с ", " для "} {
 		if i := strings.Index(l, sep); i > 0 && i < cut {
 			cut = i
 		}
@@ -260,9 +261,9 @@ func lastEnd(re *regexp.Regexp, s string) int {
 // one of the 12 component categories, so they must not enter the catalog.
 var (
 	// never a component, whatever else the title says ("LiPo Battery Charger").
-	alwaysAccessory = regexp.MustCompile(`(?i)\b(chargers?|checkers?|testers?|screwdrivers?|stickers?|decals?|t-?shirts?|hoodies?|hats?|caps? (?:and|&) |backpacks?|lanyards?|gift ?cards?|vouchers?|soldering|goggles?|headsets?|power supply|landing gears?|led strips?|simulators?|controller (?:case|bag)|wristbands?|keychains?|posters?|mouse ?pads?|bags?|straps?|guards?|propeller guards?|accessor(?:y|ies)|capacitors?|harness(?:es)?|endbells?|end ?caps?|replacement kits?|fan covers?|heat ?sinks?)\b`)
+	alwaysAccessory = regexp.MustCompile(`(?i)\b(chargers?|checkers?|testers?|screwdrivers?|stickers?|decals?|t-?shirts?|hoodies?|hats?|caps? (?:and|&) |backpacks?|lanyards?|gift ?cards?|vouchers?|soldering|goggles?|headsets?|power supply|landing gears?|led strips?|simulators?|controller (?:case|bag)|wristbands?|keychains?|posters?|mouse ?pads?|bags?|straps?|guards?|propeller guards?|accessor(?:y|ies)|capacitors?|harness(?:es)?|endbells?|end ?caps?|helicopter parts|pinions?|stiffeners?|swash ?plates?|battery trays?|dissipator\w*|connection boards?|(?:digital|analog|micro|metal gear|coreless|steering|bus) servos?|\d+g servos?|replacement kits?|fan covers?|heat ?sinks?|\w*ladeger[äa]te?|cargador(?:es)?|chargeurs?|caricabatterie?|[łl]adowark\w*|nab[íi]je[čc]k\w*|rucksack|mochila|tasche)\b|充电器|充電器|충전기|зарядн|рюкзак|наклейк`)
 	// an accessory unless the title names a real part ("GPS module with antenna").
-	partAccessory = regexp.MustCompile(`(?i)\b(tools?|cables?|pigtails?|antennas?|cases?|adapters?|connectors?|plugs?|screws?|nuts|standoffs?|grommets?|dampers?|spare parts?|replacement parts?|parts|mounts?|holders?|lens(?:es)?|covers?|canopy|canopies|canisters?|spools?)\b`)
+	partAccessory = regexp.MustCompile(`(?i)\b(tools?|cables?|pigtails?|antennas?|cases?|adapters?|connectors?|plugs?|screws?|nuts|standoffs?|grommets?|dampers?|spare parts?|replacement parts?|parts|mounts?|holders?|lens(?:es)?|covers?|canopy|canopies|canisters?|spools?|\w*kabel|stecker|halterung(?:en)?|schrauben|antennen?|antenas?|conector(?:es)?|connecteurs?|connettor[ei]|soportes?|supporto|c[âa]bles?|cav[oi]|z[łl][ąa]cz\w*|konektor\w*|dr[žz][áa]k\w*)\b|ケーブル|アンテナ|コネクタ|케이블|안테나|кабел|антенн|разъ[её]м|креплени|запчаст`)
 )
 
 // Accessory reports whether a product title names an accessory rather than a
@@ -270,6 +271,9 @@ var (
 func Accessory(name string) bool {
 	if alwaysAccessory.MatchString(name) {
 		return true
+	}
+	if packCapacity.MatchString(name) {
+		return false // a pack's plug ("… 2200mAh conector XT60") is a spec, not the product
 	}
 	h := head(name)
 	acc := lastEnd(partAccessory, h)
@@ -285,11 +289,13 @@ func Accessory(name string) bool {
 	return acc > part
 }
 
+var packCapacity = regexp.MustCompile(`(?i)\b\d{3,6}\s?mah\b`)
+
 // strongPart: component words partWord does not cover (stacks, AIO boards, GNSS).
 var strongPart = regexp.MustCompile(`(?i)\b(stack|aio|f[4-7]\d{0,3}|h7\d{0,2}|gnss|m10|m8n|elrs|crsf|transmitter|module)\b`)
 
 // groundOrWater marks RC car/boat products sold by the same ESC/motor makers.
-var groundOrWater = regexp.MustCompile(`(?i)\b1\s?[:/]\s?\d{1,2}(?:st|nd|rd|th)?\s*scale\b|\b1/(?:5|6|7|8|10|12|16|18|24)(?:th)?\b|\b(crawlers?|rc cars?|trucks?|buggy|buggies|boats?|sct|short course|on-?road|off-?road|drift(?:ing)?|rock racer)\b`)
+var groundOrWater = regexp.MustCompile(`(?i)\b1\s?[:/]\s?\d{1,2}(?:st|nd|rd|th)?\s*scale\b|\b1/(?:5|6|7|8|10|12|16|18|24)(?:th)?\b|\b(crawlers?|rc cars?|trucks?|buggy|buggies|boats?|sct|short course|on-?road|off-?road|drift(?:ing)?|rock racer|excavators?|bulldozers?|huina|seaking|ezrun|xerun|traxxas|tamiya|arrma|submarines?)\b`)
 
 // GroundOrWater reports an RC car/boat product (not an unmanned aircraft part).
 func GroundOrWater(name string) bool { return groundOrWater.MatchString(name) }
