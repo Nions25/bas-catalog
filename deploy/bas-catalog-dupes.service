@@ -1,0 +1,14 @@
+[Unit]
+Description=БАС Комплект: ежечасная чистка дублей (одна модель у разных продавцов)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=bascat
+WorkingDirectory=/opt/bas-catalog
+# flock: если прошлый запуск ещё идёт, новый пропускается
+ExecStart=/usr/bin/flock -n /opt/bas-catalog/logs/dupes.lock /opt/bas-catalog/catalog dupes -db cat.db -apply -show 0 -report logs/dupes-last-hour.md
+StandardOutput=append:/opt/bas-catalog/logs/dupes-hourly.log
+StandardError=append:/opt/bas-catalog/logs/dupes-hourly.log
+Nice=10
+IOSchedulingClass=idle
