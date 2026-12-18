@@ -290,7 +290,7 @@ func buildTitleNeedles() {
 		case titleSkip[low]:
 		case len([]rune(n)) >= 5:
 			titleNeedles = append(titleNeedles, titleNeedle{low, false, br})
-		case len([]rune(n)) >= 3 && n == strings.ToUpper(n) && strings.ContainsAny(n, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
+		case len([]rune(n)) >= 3 && n != low && strings.ContainsAny(n, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
 			titleNeedles = append(titleNeedles, titleNeedle{n, true, br})
 		}
 	}
@@ -347,6 +347,24 @@ var titleBrands = map[string]string{
 	"BETAFPV": "BetaFPV", "vapcell": "Vapcell", "feetech": "Feetech", "damiao": "DAMIAO",
 	"bonka": "Bonka", "boslipo": "BosLipo", "ymzfpv": "YMZFPV", "transtec": "TransTEC",
 	"makeflyeasy": "MakeFlyEasy", "inspired flight": "Inspired Flight", "pyrodrone": "Pyrodrone",
+	// makers common in European, American and B2B shops (added after the world crawl)
+	"TBS": "Team BlackSheep", "Emax": "EMAX", "xnova": "Xnova", "kavan": "KAVAN", "VCI": "VCI",
+	"master airscrew": "Master Airscrew", "SLS": "SLS", "aeronaut": "aero-naut", "aero-naut": "aero-naut",
+	"cobra": "Cobra Motors", "GWS": "GWS", "turnigy": "Turnigy", "AXI": "AXI Model Motors", "omphobby": "OMPHOBBY",
+	"freewing": "Freewing", "arducam": "Arducam", "fiala": "Fiala", "FLIR": "Teledyne FLIR", "Flir": "Teledyne FLIR",
+	"camcarbon": "CamCarbon", "maniax": "ManiaX", "DAL": "DALPROP", "ZOHD": "ZOHD", "lemonrc": "LemonRC",
+	"multiplex": "Multiplex", "dinogy": "Dinogy", "flitezone": "FliteZone", "align": "Align", "truerc": "TrueRC",
+	"yuki model": "YUKI MODEL", "topfuel": "Hacker Motor", "maytech": "Maytech", "robitronic": "Robitronic",
+	"amewi": "Amewi", "azure power": "Azure Power", "azurepower": "Azure Power", "skywalker": "Skywalker",
+	"spedix": "Spedix", "konect": "Konect", "hawkeye": "Hawkeye", "zippy": "Zippy", "sparkfun": "SparkFun",
+	"tiger motor": "T-Motor", "T Motor": "T-Motor", "Tmotor": "T-Motor", "menz": "Menz", "goosky": "Goosky",
+	"eachine": "Eachine", "hobbyking": "HobbyKing", "dualsky": "Dualsky", "spektrum": "Spektrum", "graupner": "Graupner",
+	"futaba": "Futaba", "bambino": "Bambino", "rakonheli": "Rakonheli", "gaui": "GAUI", "leopard": "Leopard",
+	"racerstar": "Racerstar", "readytosky": "Readytosky", "sunnysky": "SunnySky", "surpass": "Surpass Hobby",
+	"hacker": "Hacker Motor", "jeti": "Jeti", "SAB": "SAB", "roxxy": "Multiplex", "lumenier": "Lumenier",
+	"venom": "Venom", "thunder power": "Thunder Power", "optipower": "OptiPower", "pulse ultra": "Pulse Battery",
+	"volantex": "Volantex", "dynam": "Dynam", "seagull": "Seagull Models", "unify pro": "Team BlackSheep",
+	"hypetrain motor": "Hypetrain", "flyfishrc": "FlyFishRC", "xinpuguang": "Xinpuguang",
 }
 
 // wordRune reports whether the byte at i continues a word (letter or digit).

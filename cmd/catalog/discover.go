@@ -582,7 +582,7 @@ func cmdDiscoverStats(args []string) {
 	die(st.EnsureDiscover())
 	c := st.DiscoverCounts()
 	if *left {
-		fmt.Println(c["queued"]+c["working"], c["relevant"]-c["crawled"], c["relevant_cn"])
+		fmt.Println(st.DiscoverReady(6), c["relevant"]-c["crawled"], c["relevant_cn"])
 		return
 	}
 	fmt.Printf("очередь %d · в работе %d · ok %d · мёртвых %d · блок %d · robots %d · припарк. %d · переехали %d\n",

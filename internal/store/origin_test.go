@@ -29,7 +29,7 @@ func TestOriginBrandVsSeller(t *testing.T) {
 		{"HDZero (shop)", "https://hd-zero.com/p", "HDZero", "hd-zero.com"},
 		{"shop", "https://shop.addictiverc.com/products/x", "", "shop.addictiverc.com"}, // shop subdomain
 		{"", "https://moodfpv.com/p", "", "moodfpv.com"},
-		{"store", "https://store.feiyu-tech.com/p", "feiyu-tech", "store.feiyu-tech.com"},
+		{"store", "https://store.feiyu-tech.com/p", "FeiyuTech", "store.feiyu-tech.com"},
 		{"tattuworld", "https://www.tattuworld.com/x", "Tattu", "tattuworld.com"},
 	}
 	for _, c := range cases {

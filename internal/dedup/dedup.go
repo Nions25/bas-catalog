@@ -23,6 +23,7 @@ import (
 type Item struct {
 	ID                int64
 	Slug, Name, Maker string
+	Brand             string // the real manufacturer, "" when unknown
 	Category, URL     string
 	Specs             map[string]compat.CanonParam
 	Canon, Revs       int
@@ -333,9 +334,53 @@ func softDiff(ta, tb []string, makers string) bool {
 	return true
 }
 
-// Find groups duplicates. Candidates are bucketed by category and model codes
-// (with every brand's words removed), then confirmed pairwise with Same.
+// Find groups duplicates in two passes: nearly identical titles first, then
+// one brand model described differently by different shops (model.go).
 func Find(items []Item) []Group {
+	first := findTitles(items)
+	dropped := map[int]bool{}
+	byKeep := map[int]int{}
+	for n, g := range first {
+		byKeep[g.Keep] = n
+		for _, i := range g.Members {
+			if i != g.Keep {
+				dropped[i] = true
+			}
+		}
+	}
+	var live []int
+	for i := range items {
+		if !dropped[i] {
+			live = append(live, i)
+		}
+	}
+	absorbed := map[int]bool{}
+	var out []Group
+	for _, g := range findModels(items, live) {
+		for _, i := range append([]int(nil), g.Members...) {
+			if n, ok := byKeep[i]; ok { // a first-pass group joins as a whole
+				absorbed[n] = true
+				for _, m := range first[n].Members {
+					if m != i {
+						g.Members = append(g.Members, m)
+					}
+				}
+			}
+		}
+		out = append(out, g)
+	}
+	for n, g := range first {
+		if !absorbed[n] {
+			out = append(out, g)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return items[out[i].Keep].ID < items[out[j].Keep].ID })
+	return out
+}
+
+// findTitles is the first pass. Candidates are bucketed by category and model codes
+// (with every brand's words removed), then confirmed pairwise with Same.
+func findTitles(items []Item) []Group {
 	buckets := map[string][]int{}
 	for i, it := range items {
 		if it.Category == "" {

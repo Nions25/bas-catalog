@@ -781,7 +781,9 @@ func cmdServe(args []string) {
 	defer st.Close()
 	die(st.EnableReadCache(*cacheTTL))
 	fmt.Printf("каталог: http://localhost%s   API для агента: http://localhost%s/api/tool\n", *addr, *addr)
-	die(http.ListenAndServe(*addr, server.New(st).Handler()))
+	srv := server.New(st)
+	srv.Warm()
+	die(http.ListenAndServe(*addr, srv.Handler()))
 }
 
 func cmdProxyTest(args []string) {

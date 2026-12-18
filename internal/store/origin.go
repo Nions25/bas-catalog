@@ -104,15 +104,40 @@ func (s *Store) Origin(manufacturer, name, productURL string) (brand, seller str
 	brand, seller = s.origin(manufacturer, productURL)
 	if brand == "" {
 		// the shop's own house brand: "KiwiQuads 18650 4S1P …" on kiwiquads.co.nz
-		if hb := wordIn(name, strings.TrimSpace(manufacturer)); hb != "" && !genericLabel[squash(hb)] {
-			return hb, seller
+		// (only in front of the title: "… battery - Avifly" is the shop's signature)
+		if hb := wordIn(name, strings.TrimSpace(manufacturer)); hb != "" && !genericLabel[squash(hb)] &&
+			strings.HasPrefix(strings.TrimSpace(name), hb) {
+			return canonBrand(hb, name), seller
 		}
 		// the shop named no brand, but the title may ("… SpeedyBee F405 …")
 		if br, ok := brands.InTitle(name); ok {
 			brand = displayBrand(br.Name)
 		}
 	}
-	return brand, seller
+	return canonBrand(brand, name), seller
+}
+
+// brandSpelling gives one spelling to a brand that sources write differently.
+var brandSpelling = map[string]string{
+	"autelrobotics": "Autel Robotics", "cobramotorsusa": "Cobra Motors", "gaoneng": "Gaoneng", "emaxusa": "EMAX",
+	"makeflyeasy": "MakeFlyEasy", "jumperrc": "Jumper", "arkai": "Arkai", "copterlab": "CopterLab", "botlink": "Botlink",
+	"droneit": "DroneIT", "nordfpv": "NordFPV", "flymod": "Flymod", "pyrodrone": "Pyrodrone", "uavnavigation": "UAV Navigation",
+	"locosystech": "LOCOSYS", "utmtek": "UTMTEK", "feiyutech": "FeiyuTech",
+}
+
+// canonBrand applies brandSpelling and separates the two lines of one maker:
+// a Grepow page that sells a Tattu pack is a Tattu pack.
+func canonBrand(brand, name string) string {
+	if c, ok := brandSpelling[squash(brand)]; ok {
+		return c
+	}
+	if brand == "Tattu / Grepow" {
+		if strings.Contains(strings.ToLower(name), "tattu") {
+			return "Tattu"
+		}
+		return "Grepow"
+	}
+	return brand
 }
 
 func (s *Store) origin(manufacturer, productURL string) (brand, seller string) {
@@ -153,7 +178,7 @@ func (s *Store) origin(manufacturer, productURL string) (brand, seller string) {
 
 // genericLabel are host labels that name a storefront, not a company.
 var genericLabel = map[string]bool{"store": true, "shop": true, "www": true, "en": true, "m": true,
-	"global": true, "mall": true, "buy": true, "online": true}
+	"global": true, "mall": true, "buy": true, "online": true, "drones": true, "drone": true, "fpv": true, "blog": true}
 
 // siteLabel is the first host label that names the company.
 func siteLabel(host string) string {

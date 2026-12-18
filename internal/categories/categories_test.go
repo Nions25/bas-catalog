@@ -69,3 +69,26 @@ func TestFromTextOtherLanguages(t *testing.T) {
 		t.Error("GroundOrWater")
 	}
 }
+
+func TestFromTextBrandAndStacks(t *testing.T) {
+	for name, want := range map[string]string{
+		"T Motor - F55A PRO III 8S AM32 4in1 ESC":                       "esc",
+		"T-Motor F60 Pro V 2207.5 1950KV Motor":                         "motor",
+		"T-Motor F60 Pro V":                                             "motor",
+		"T-Motor F7 & F55A Pro II 3-6S 30x30 Stack/Combo (F7 FC / ESC)": "fc",
+		"Axisflying Bando5 SE O4 Wide - 6S ELRS mit GPS":                "drone",
+		"55L Payload Rtk GPS Agriculture Insecticide Spray Drone":       "drone",
+		"GEPRC GEP-M10 GPS Module":                                      "gps",
+		"Low Power Zoom Eo Ai Auto-Tracking Drone Pod":                  "camera",
+		"4006 Brushless Gimbal Motor":                                   "motor",
+		"T-Motor F40 ProII 6S COMBO - 1750 Kv":                          "motor",
+		"T-MOTOR VL1040 KV150 VTOL UAV Motor":                           "motor",
+		"Phoenix Edge 160A ESC With Cooling Fan":                        "esc",
+		"3B-R Motor Protectors":                                         "",
+		"3K Uav Carbon Fiber Panels":                                    "",
+	} {
+		if got := FromText(name); got != want {
+			t.Errorf("FromText(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

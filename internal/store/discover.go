@@ -100,6 +100,14 @@ func (s *Store) DiscoverNext(n, maxDepth int) ([]Candidate, error) {
 	return out, tx.Commit()
 }
 
+// DiscoverReady counts queued domains no deeper than maxDepth: the rest are
+// recorded for reference and will not be checked.
+func (s *Store) DiscoverReady(maxDepth int) int {
+	var n int
+	s.db.QueryRow("SELECT COUNT(*) FROM discover WHERE status IN ('queued','working') AND depth<=?", maxDepth).Scan(&n)
+	return n
+}
+
 // DiscoverRequeue returns domains claimed by an interrupted run to the queue.
 func (s *Store) DiscoverRequeue() error {
 	_, err := s.db.Exec("UPDATE discover SET status='queued' WHERE status='working'")

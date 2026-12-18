@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"bas-catalog/internal/api"
 	"bas-catalog/internal/coverage"
@@ -21,9 +23,17 @@ import (
 //go:embed viewer.html
 var viewerHTML []byte
 
-type Server struct{ st *store.Store }
+type Server struct {
+	st  *store.Store
+	cov slowValue
+}
 
-func New(st *store.Store) *Server { return &Server{st} }
+func New(st *store.Store) *Server { return &Server{st: st} }
+
+// Warm computes the slow reports in advance, so the first visitor does not wait.
+func (s *Server) Warm() {
+	go s.cov.get(func() (any, error) { return coverage.Compute(s.st) })
+}
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -186,12 +196,49 @@ func (s *Server) manufacturers(w http.ResponseWriter, r *http.Request) {
 func (s *Server) categories(w http.ResponseWriter, r *http.Request) { writeJSON(w, api.Categories()) }
 
 func (s *Server) coverage(w http.ResponseWriter, r *http.Request) {
-	c, err := coverage.Compute(s.st)
+	c, err := s.cov.get(func() (any, error) { return coverage.Compute(s.st) })
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
 	writeJSON(w, c)
+}
+
+// slowValue keeps a report that takes seconds to compute. Once older than
+// slowTTL it is recomputed in the background while readers get the last one.
+type slowValue struct {
+	mu   sync.Mutex
+	val  any
+	at   time.Time
+	busy bool
+}
+
+const slowTTL = 5 * time.Minute
+
+func (v *slowValue) get(compute func() (any, error)) (any, error) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.val == nil { // first call: everyone waits for one computation
+		val, err := compute()
+		if err != nil {
+			return nil, err
+		}
+		v.val, v.at = val, time.Now()
+		return val, nil
+	}
+	if time.Since(v.at) > slowTTL && !v.busy {
+		v.busy = true
+		go func() {
+			val, err := compute()
+			v.mu.Lock()
+			if err == nil {
+				v.val = val
+			}
+			v.at, v.busy = time.Now(), false
+			v.mu.Unlock()
+		}()
+	}
+	return v.val, nil
 }
 
 func (s *Server) recommend(w http.ResponseWriter, r *http.Request) {

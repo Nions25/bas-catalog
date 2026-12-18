@@ -53,7 +53,7 @@ func findDupes(st *store.Store) dupesResult {
 	for _, r := range rows {
 		specs, _ := st.ComponentCanon(r.Slug)
 		items = append(items, dedup.Item{
-			ID: r.ID, Slug: r.Slug, Name: r.Name, Maker: r.Manufacturer, Category: r.Category,
+			ID: r.ID, Slug: r.Slug, Name: r.Name, Maker: r.Manufacturer, Brand: r.Brand, Category: r.Category,
 			URL: r.ProductURL, Specs: specs, Canon: len(specs), Revs: r.Revs,
 			FromMaker: crawl.Trusted(r.ProductURL, trusted),
 		})

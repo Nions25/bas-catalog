@@ -22,6 +22,7 @@ type readCache struct {
 	mu       sync.Mutex
 	at       time.Time
 	canon    map[string]map[string]compat.CanonParam // by slug
+	rows     []CompRow                               // live components, as ListComponents returns them
 	building bool
 }
 
@@ -33,7 +34,11 @@ func (s *Store) EnableReadCache(ttl time.Duration) error {
 	if err != nil {
 		return err
 	}
-	c.canon, c.at = canon, time.Now()
+	rows, err := s.listComponents(false)
+	if err != nil {
+		return err
+	}
+	c.canon, c.rows, c.at = canon, rows, time.Now()
 	s.cache = c
 	return nil
 }
@@ -48,13 +53,41 @@ func (s *Store) cachedCanon(slug string) (map[string]compat.CanonParam, bool) {
 	}
 	c.mu.Lock()
 	snap := c.canon
+	s.refreshLocked()
+	c.mu.Unlock()
+	m, ok := snap[slug]
+	return m, ok
+}
+
+// cachedRows returns a copy of the live component list, so a caller may change
+// its rows; ok is false when the cache is off.
+func (s *Store) cachedRows() ([]CompRow, bool) {
+	c := s.cache
+	if c == nil {
+		return nil, false
+	}
+	c.mu.Lock()
+	rows := c.rows
+	s.refreshLocked()
+	c.mu.Unlock()
+	return append([]CompRow(nil), rows...), true
+}
+
+// refreshLocked starts a background reload when the snapshot is stale; the
+// caller holds the cache lock.
+func (s *Store) refreshLocked() {
+	c := s.cache
 	if time.Since(c.at) > c.ttl && !c.building {
 		c.building = true
 		go func() {
 			fresh, err := s.loadCanonSnapshot()
+			var rows []CompRow
+			if err == nil {
+				rows, err = s.listComponents(false)
+			}
 			c.mu.Lock()
 			if err == nil {
-				c.canon, c.at = fresh, time.Now()
+				c.canon, c.rows, c.at = fresh, rows, time.Now()
 			} else {
 				c.at = time.Now() // retry after another ttl, keep serving the old one
 			}
@@ -62,9 +95,6 @@ func (s *Store) cachedCanon(slug string) (map[string]compat.CanonParam, bool) {
 			c.mu.Unlock()
 		}()
 	}
-	c.mu.Unlock()
-	m, ok := snap[slug]
-	return m, ok
 }
 
 // loadCanonSnapshot reads the canon params of every component's latest

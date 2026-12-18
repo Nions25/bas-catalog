@@ -213,7 +213,12 @@ type CompRow struct {
 }
 
 // ListComponents returns the live catalog (quarantined rows excluded).
-func (s *Store) ListComponents() ([]CompRow, error) { return s.listComponents(false) }
+func (s *Store) ListComponents() ([]CompRow, error) {
+	if rows, ok := s.cachedRows(); ok {
+		return rows, nil
+	}
+	return s.listComponents(false)
+}
 
 // ListAllComponents includes quarantined rows (for cleanup/audit).
 func (s *Store) ListAllComponents() ([]CompRow, error) { return s.listComponents(true) }
