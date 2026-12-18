@@ -1,0 +1,17 @@
+[Unit]
+Description=БАС Комплект: сбор компонентов с найденных сайтов
+After=network-online.target
+
+[Service]
+Type=simple
+User=bascat
+WorkingDirectory=/opt/bas-catalog
+EnvironmentFile=-/opt/bas-catalog/proxy.env
+ExecStart=/bin/sh /opt/bas-catalog/crawlfound.sh
+Nice=10
+IOSchedulingClass=idle
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -299,7 +299,7 @@ var tools = []map[string]any{
 	},
 	{
 		"name":        "list_manufacturers",
-		"description": "Directory of drone-electronics manufacturers (official sites, country, segment, how many components the catalog holds from each). Sponsored entries are paid placement and flagged.",
+		"description": "Directory of drone-hardware sites: manufacturers, shops and suppliers (site, country, segment: maker | shop | supplier or the brand line, how many components the catalog holds from each). Sponsored entries are paid placement and flagged.",
 		"inputSchema": obj(map[string]any{
 			"query":      str("name or domain substring"),
 			"segment":    str("fpv | industrial | agri | power | nav | link | payload | rc"),

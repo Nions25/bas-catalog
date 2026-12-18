@@ -111,6 +111,14 @@ func main() {
 		cmdBenchScore(args)
 	case "mcp":
 		cmdMCP(args)
+	case "discover":
+		cmdDiscover(args)
+	case "crawl-found":
+		cmdCrawlFound(args)
+	case "dupes":
+		cmdDupes(args)
+	case "discover-stats":
+		cmdDiscoverStats(args)
 	case "sponsor":
 		cmdSponsor(args)
 	default:
@@ -120,7 +128,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: catalog <parse|parse-file|crawl|spider|list|show|check|find|recommend|export|diff|clean|brands|harvest|sponsor|coverage|bench|bench-score|mcp|serve|proxy-test> ...")
+	fmt.Fprintln(os.Stderr, "usage: catalog <parse|parse-file|crawl|spider|list|show|check|find|recommend|export|diff|clean|brands|harvest|bulk|discover|crawl-found|sponsor|coverage|bench|bench-score|mcp|serve|proxy-test> ...")
 }
 
 // loadDotenv loads KEY=VALUE lines from a file into the env (does not override).
@@ -665,7 +673,7 @@ func cmdClean(args []string) {
 				die(st.SetStatus(r.ID, "quarantine", "auto: "+v.Reason))
 			}
 			continue
-		case v.OK && r.Status == "quarantine" && auto && !strings.Contains(r.StatusReason, "дубликат") && crawl.Trusted(r.ProductURL, drone):
+		case v.OK && r.Status == "quarantine" && auto && !strings.Contains(r.StatusReason, "дубликат") && !strings.Contains(r.StatusReason, "не дрон-категория") && crawl.Trusted(r.ProductURL, drone):
 			restored++
 			if *verbose {
 				fmt.Printf("  R  [%d] %-40.40s (%s)\n", r.ID, r.Name, r.StatusReason)

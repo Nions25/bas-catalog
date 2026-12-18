@@ -247,6 +247,9 @@ var nameAliases = map[string]string{
 	"axisflying": "Axisflying", "axis flying": "Axisflying", "axis": "Axisflying", "brotherhobby": "BrotherHobby", "rushfpv": "RushFPV", "rush": "RushFPV",
 	"jhemcu": "JHEMCU", "hakrc": "HAKRC", "lumenier": "Lumenier", "cuav": "CUAV", "siyi": "SIYI",
 	"dji": "DJI", "frsky": "FrSky", "flysky": "FlySky", "skystars": "SkyStars",
+	"hq": "HQProp", "gf": "Gemfan", "gemfan": "Gemfan", "apc": "APC Propellers", "dalprop": "DALPROP",
+	"xilo": "Lumenier", "triumph": "Lumenier", "ovonic": "Ovonic",
+	"rcinpower": "RCINPOWER", "darwinfpv": "DarwinFPV", "darwin": "DarwinFPV", "newbeedrone": "NewBeeDrone", "nbd": "NewBeeDrone",
 }
 
 // SingleCategory returns the only component category a brand makes, if it

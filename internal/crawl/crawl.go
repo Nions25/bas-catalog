@@ -353,6 +353,9 @@ var blogHint = regexp.MustCompile(`(?i)/(blogs?|news|articles?|guides?|faq|suppo
 // store.x.com count as one manufacturer site.
 func SameSite(a, b string) bool { return baseDomain(a) == baseDomain(b) }
 
+// BaseDomainOf is the registrable domain of a host (www.x.com.cn → x.com.cn).
+func BaseDomainOf(h string) string { return baseDomain(h) }
+
 func baseDomain(h string) string {
 	h = strings.ToLower(h)
 	if i := strings.LastIndex(h, ":"); i > 0 {

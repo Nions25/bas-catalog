@@ -90,6 +90,9 @@ type Fetcher struct {
 	// BrowserUA retries once with a mainstream browser User-Agent when a site
 	// answers 403 to the crawler UA (common WAF default for unknown bots).
 	BrowserUA bool
+	// Timeout caps one request (default 45s); discovery uses a short one so
+	// dead hosts do not hold a worker.
+	Timeout time.Duration
 
 	mu         sync.Mutex
 	directHost map[string]bool // hosts the proxy cannot tunnel: go direct at once
@@ -142,7 +145,15 @@ func (f *Fetcher) clientFor(forceNewIP, direct bool) *http.Client {
 		pu := f.Proxy.attemptURL(forceNewIP)
 		tr.Proxy = http.ProxyURL(pu)
 	}
-	return &http.Client{Timeout: 45 * time.Second, Transport: tr}
+	to := 45 * time.Second
+	if f.Timeout > 0 {
+		to = f.Timeout
+		if to < tr.ResponseHeaderTimeout {
+			tr.ResponseHeaderTimeout = to
+			tr.TLSHandshakeTimeout = to
+		}
+	}
+	return &http.Client{Timeout: to, Transport: tr}
 }
 
 // banned reports status codes that warrant rotating to a fresh IP and retrying.

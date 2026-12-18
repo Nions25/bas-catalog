@@ -8,8 +8,8 @@
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-без_cgo-003B57?logo=sqlite&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-сервер-111111)
-![Компонентов](https://img.shields.io/badge/компонентов-16_800%2B-C8102E)
-![Производителей](https://img.shields.io/badge/производителей-120%2B-C8102E)
+![Компонентов](https://img.shields.io/badge/компонентов-21_800%2B-C8102E)
+![Брендов и магазинов](https://img.shields.io/badge/брендов_и_магазинов-370%2B-C8102E)
 
 </div>
 
@@ -182,6 +182,9 @@ catalog brands  -db cat.db -verify        # курируемые дрон-бре
 catalog bulk    -db cat.db -workers 10    # весь каталог магазина через открытый API (Shopify / WooCommerce)
 catalog harvest -db cat.db -per 60 -workers 10 -skip-have   # обход сайтов всех дрон-брендов параллельно
 catalog clean   -db cat.db                # фильтр качества по всему каталогу (обратимо)
+catalog dupes   -db cat.db -apply -report dupes.md   # одна модель у разных продавцов → карантин (обратимо)
+catalog discover -db cat.db -hubs hubs_cn.txt        # поиск новых дрон-сайтов: магазины, поставщики, производители
+catalog crawl-found -db cat.db            # сбор компонентов с найденных сайтов
 catalog coverage -db cat.db               # полнота, свежесть, провенанс, пробелы
 ```
 
@@ -328,7 +331,7 @@ catalog serve -db cat.db -addr :8080
 | POST | `/api/check {components:[slug],motors}` | детерминированные правила совместимости |
 | GET | `/api/grounding?category=&brand=` | каталог как grounding-payload (срез по категории/бренду) |
 | GET | `/api/manufacturers?q=&segment=&country=&all=1` | дрон-производители (живость сайта, число компонентов, спонсоры) |
-| GET | `/api/sources?q=&china=1&drone=1&limit=` | вся директория (10 122 сайта) |
+| GET | `/api/sources?q=&china=1&drone=1&limit=` | вся директория (10 644 сайта: производители, магазины, поставщики) |
 | GET | `/api/coverage` | полнота, свежесть, провенанс, пробелы |
 | GET | `/api/categories` | таксономия: ожидаемые и критичные спеки |
 | GET | `/api/tool` | самоописание инструмента для агента |
@@ -374,7 +377,9 @@ internal/
   store           SQLite: components/revisions/parameters, дедуп по raw_hash
   query           сборка-проверка + поиск
   export          grounding JSON/CSV для агентов
-  quality         фильтр качества (служебные страницы, статьи, не-дрон, мало спек)
+  quality         фильтр качества (служебные страницы, счета и услуги магазинов, статьи, не-дрон, мало спек)
+  dedup           аудит дублей: одна модель под разными продавцами и названиями
+  discover        поиск новых дрон-сайтов по ссылкам (магазин / поставщик / производитель, Китай)
   enrich          характеристики из названия модели
   brands          курируемая директория дрон-производителей
   shopify         адаптер Shopify product JSON (одна карточка)

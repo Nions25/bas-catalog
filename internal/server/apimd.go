@@ -91,7 +91,7 @@ func (s *Server) apiMarkdown(base string) string {
 	w("2. Уточнить    GET  %s/api/component/{slug}\n", base)
 	w("3. Подобрать   GET  %s/api/recommend?auw=9&cells=6&motors=4\n", base)
 	w("4. Проверить   POST %s/api/check   {\"components\":[\"slug-мотора\",\"slug-esc\",\"slug-акб\"],\"motors\":4}\n", base)
-	w("5. Ответить со ссылками на страницы производителей\n")
+	w("5. Ответить со ссылками на страницы-источники (производителя или магазина)\n")
 	w("```\n\n")
 
 	w("## Запросы\n\n")
@@ -150,7 +150,7 @@ func (s *Server) apiMarkdown(base string) string {
 	w("| `GET /api/categories` | категории с ожидаемыми и критичными полями |\n")
 	w("| `GET /api/stats` | число компонентов по категориям и производителям |\n")
 	w("| `GET /api/coverage` | полнота, свежесть и доля значений со ссылкой, пробелы в данных |\n")
-	w("| `GET /api/manufacturers?q=&segment=&country=&china=1&all=1` | справочник производителей: сайт, страна, сегмент, число компонентов |\n")
+	w("| `GET /api/manufacturers?q=&segment=&country=&china=1&all=1` | справочник сайтов (производители, магазины, поставщики): сайт, страна, тип (`segment`: maker, shop, supplier или направление бренда), число компонентов |\n")
 	w("| `GET /api/components?category=&brand=&q=` | простой фильтр без ранжирования (все характеристики) |\n")
 	w("| `GET /api/grounding?category=&brand=` | выгрузка реестра целиком или среза: значение, единица, доверие, источник |\n")
 	w("| `GET /api/tool` | краткий машиночитаемый манифест API |\n")
@@ -191,12 +191,12 @@ func (s *Server) apiMarkdown(base string) string {
 	w("| `get_component` | `slug` | карточка с источниками, как `/api/component/{slug}` |\n")
 	w("| `check_compatibility` | `components[]`, `motors` | проверка по 8 правилам |\n")
 	w("| `recommend_build` | `auw_kg`, `cells`, `motors`, `thrust_ratio`, `protocol`, `connector`, `top` | подбор комплекта |\n")
-	w("| `list_manufacturers` | `query`, `segment`, `country`, `drone_only`, `limit`, `offset` | справочник производителей |\n")
+	w("| `list_manufacturers` | `query`, `segment`, `country`, `drone_only`, `limit`, `offset` | справочник сайтов: производители, магазины, поставщики |\n")
 	w("| `catalog_stats` | — | объём реестра и таксономия |\n\n")
 
 	w("## Ограничения\n\n")
 	w("- Реестр не продаёт и не хранит цены и наличие — только технические характеристики со ссылкой на производителя.\n")
-	w("- Значения берутся со страниц производителей как есть; ошибки на исходной странице переходят в реестр, поэтому у каждого значения есть ссылка.\n")
+	w("- Значения берутся со страниц производителей и магазинов как есть; ошибки на исходной странице переходят в реестр, поэтому у каждого значения есть ссылка.\n")
 	w("- Ошибки возвращаются как HTTP-статус и текст; несуществующий `slug` — 404.\n")
 	return b.String()
 }

@@ -1,0 +1,24 @@
+# Хабы для catalog discover -hubs: каталоги, B2B-порталы и форумы, где много
+# ссылок на китайские сайты дрон-оборудования. Обходятся в пределах своего сайта
+# (robots.txt соблюдается), найденные сайты встают в очередь проверки.
+# Недоступные адреса просто пропускаются.
+https://www.81uav.cn/
+https://www.youuav.com/
+https://www.5imx.com/
+https://bbs.5imx.com/
+https://www.mydigit.cn/
+https://oscarliang.com/
+https://intofpv.com/
+https://www.rcgroups.com/forums/index.php
+https://www.made-in-china.com/products-search/hot-china-products/Drone_Motor.html
+https://www.made-in-china.com/products-search/hot-china-products/Brushless_Motor.html
+https://www.made-in-china.com/products-search/hot-china-products/Drone_Battery.html
+https://www.made-in-china.com/products-search/hot-china-products/Lipo_Battery.html
+https://www.made-in-china.com/products-search/hot-china-products/Drone_ESC.html
+https://www.made-in-china.com/products-search/hot-china-products/Drone_Propeller.html
+https://www.made-in-china.com/products-search/hot-china-products/Flight_Controller.html
+https://www.made-in-china.com/products-search/hot-china-products/FPV_Drone.html
+https://www.made-in-china.com/products-search/hot-china-products/Agricultural_Drone.html
+https://www.made-in-china.com/products-search/hot-china-products/Drone_Gimbal.html
+https://www.china.cn/
+https://www.diytrade.com/

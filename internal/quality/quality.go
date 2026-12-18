@@ -81,6 +81,9 @@ func Assess(name, category string, canonCount int) Verdict {
 	if ArticleTitle(name) {
 		return Verdict{false, "статья/блог (не карточка товара): " + trim(name, 40)}
 	}
+	if ServiceItem(name) {
+		return Verdict{false, "услуга/счёт магазина (не компонент): " + trim(name, 40)}
+	}
 	if _, ok := categories.All[category]; !ok {
 		return Verdict{false, "не дрон-категория"}
 	}
@@ -104,6 +107,15 @@ var (
 	articleStart = regexp.MustCompile(`(?i)^(how|why|what|which|when|choosing|choose|top \d+|best|the best|guide|a guide|introducing|review|news|understanding|everything|tips)\s`)
 	articleWord  = regexp.MustCompile(`(?i)\b(how to|vs\.?|versus|review:?|reviewed|a closer look|guide to|explained|deserves attention|for beginners|step by step|championship|announces|launch(es|ed)?)\b|如何|怎么|为什么|指南|新闻`)
 )
+
+// serviceItem catches shop line items that are not hardware: repair invoices,
+// gift cards, shipping and insurance fees, deposits, labour.
+var serviceItem = regexp.MustCompile(`(?i)^(repair invoice|invoice|order\s*#|gift ?card|e-?gift|shipping (fee|cost|insurance)|shipping protection|route (package )?protection|insurance|extra fee|service fee|payment (link|difference)|price difference|deposit|custom payment|repair service|labou?r|build service|tuning service|warranty)\b|^(维修|运费|补差价|定金)`)
+
+// ServiceItem reports whether a name is a shop service line, not a product.
+func ServiceItem(name string) bool {
+	return serviceItem.MatchString(strings.TrimSpace(name))
+}
 
 // ArticleTitle reports whether a name reads like an article, not a product.
 func ArticleTitle(name string) bool {

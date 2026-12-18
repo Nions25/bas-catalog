@@ -278,7 +278,7 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := s.st.SourceCounts()
-	writeJSON(w, map[string]any{"total": c["total"], "china": c["china"], "drone": c["drone"], "sources": rows})
+	writeJSON(w, map[string]any{"total": c["total"], "china": c["china"], "drone": c["drone"], "segments": s.st.SegmentCounts(), "sources": rows})
 }
 
 // tool describes the API to an AI agent (a lightweight tool manifest).
@@ -291,7 +291,7 @@ func (s *Server) tool(w http.ResponseWriter, r *http.Request) {
 		"mcp": "run `catalog mcp -db <db>` for a stdio MCP server with the same tools",
 		"endpoints": []map[string]string{
 			{"method": "GET", "path": "/api/search?q=&category=&brand=&limit=&offset=&full=1", "use": "ranked search with key specs (start here)"},
-			{"method": "GET", "path": "/api/manufacturers?q=&segment=&country=&all=1", "use": "drone manufacturer directory (sponsored entries flagged)"},
+			{"method": "GET", "path": "/api/manufacturers?q=&segment=&country=&all=1", "use": "directory of drone-hardware sites: manufacturers, shops, suppliers (segment=maker|shop|supplier; sponsored entries flagged)"},
 			{"method": "GET", "path": "/api/coverage", "use": "how complete, fresh and verified the catalog is, and its gaps"},
 			{"method": "GET", "path": "/api/categories", "use": "taxonomy with expected and critical specs"},
 			{"method": "GET", "path": "/api/components?category=&brand=&q=", "use": "search/filter components"},
