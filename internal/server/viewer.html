@@ -290,10 +290,11 @@
     tr.row:hover td:first-child{box-shadow:none}
     tr.row:active{background:var(--white)}
     #listTable td:first-child{font-size:15px;margin-bottom:4px}
-    #listTable td:nth-child(2),#listTable td:nth-child(3){display:inline;color:var(--mut);font-size:13px}
+    #listTable td:nth-child(2),#listTable td:nth-child(3),#listTable td:nth-child(4){display:inline;color:var(--mut);font-size:13px}
     #listTable td:nth-child(2) .badge{font-size:13px}
-    #listTable td:nth-child(3):not(:empty)::before{content:" · "}
-    #listTable td:nth-child(4){margin-top:6px;font-size:13.5px}
+    #listTable td:nth-child(3)::before{content:" · "}
+    #listTable td:nth-child(4):not(:empty)::before{content:" · продавец: "}
+    #listTable td:nth-child(5){margin-top:6px;font-size:13.5px}
     #srcTable td:nth-child(2),#srcTable td:nth-child(3){display:inline;font-size:13px;color:var(--mut)}
     #srcTable td:nth-child(3):not(:empty)::before{content:" · "}
     #srcTable td:nth-child(4){margin-top:4px;font-size:13px;color:var(--mut)}
@@ -349,7 +350,7 @@
       <div class="kpi"><div class="val" id="kComp"><span class="sk"></span></div><div class="l">компонентов в реестре</div></div>
       <div class="kpi"><div class="val" id="kVals"><span class="sk"></span></div><div class="l">характеристик</div></div>
       <div class="kpi"><div class="val" id="kSrc"><span class="sk"></span></div><div class="l">значений со ссылкой на источник</div></div>
-      <div class="kpi"><div class="val" id="kBrands"><span class="sk"></span></div><div class="l">брендов и магазинов</div></div>
+      <div class="kpi"><div class="val" id="kBrands"><span class="sk"></span></div><div class="l" id="kBrandsL">производителей (брендов)</div></div>
       <div class="kpi"><div class="val" id="kDir"><span class="sk"></span></div><div class="l">сайтов в справочнике: производители, магазины, поставщики</div></div>
       <div class="note">12 категорий<br>8 правил совместимости<br>Go · SQLite · MCP</div>
     </div>
@@ -372,14 +373,14 @@
       <div class="panel-b" style="padding-bottom:12px">
         <div class="bar">
           <input type="search" id="q" placeholder="Поиск: модель, производитель или характеристика — например «320KV», «XT90», «H743»">
-          <select id="brand"><option value="">Все бренды и магазины</option></select>
+          <select id="brand"><option value="">Все производители</option></select>
           <label class="chk"><input type="checkbox" id="onlyReview"> только требующие сверки</label>
         </div>
         <div class="chips" id="cats"></div>
       </div>
       <div class="scroll" id="listBox">
         <table id="listTable" class="cards">
-          <thead><tr><th style="width:36%">Компонент</th><th>Категория</th><th>Производитель</th><th>Ключевые характеристики</th></tr></thead>
+          <thead><tr><th style="width:32%">Компонент</th><th>Категория</th><th>Производитель</th><th>Продавец</th><th>Ключевые характеристики</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -631,6 +632,7 @@ async function loadHead(){
   const m=s.manufacturers||{};
   $('kComp').textContent=fmt(s.total);
   $('kBrands').textContent=fmt(Object.keys(s.by_manufacturer||{}).filter(Boolean).length);
+  {const ns=Object.keys(s.by_seller||{}).length;if(ns)$('kBrandsL').textContent=`производителей (брендов); товары из ${fmt(ns)} магазинов и сайтов`}
   $('kDir').textContent=fmt(m.total);
   coverageData().then(cov=>{
     if(cov&&cov.provenance){$('kVals').textContent=fmt(cov.provenance.values);$('kSrc').textContent=pct(cov.provenance.with_source_share)}
@@ -646,7 +648,7 @@ async function loadHead(){
     el.onmouseenter=()=>prefetch({...state,cat:el.dataset.c});
   });
   const brands=Object.keys(s.by_manufacturer||{}).filter(Boolean).sort((a,b)=>a.localeCompare(b));
-  $('brand').innerHTML='<option value="">Все бренды и магазины</option>'+brands.map(b=>`<option${b===state.brand?' selected':''}>${esc(b)}</option>`).join('');
+  $('brand').innerHTML='<option value="">Все производители</option>'+brands.map(b=>`<option${b===state.brand?' selected':''}>${esc(b)}</option>`).join('');
 }
 
 /* ---------- каталог ---------- */
@@ -667,12 +669,12 @@ function rowHTML(c){
   const exp=(CATS[c.category]&&CATS[c.category].expected)||Object.keys(c.specs||{});
   const ks=exp.filter(k=>c.specs&&c.specs[k]).slice(0,3).map(k=>`<span class="spec">${esc(keyLabel(k))}: <b>${esc(c.specs[k])}</b></span>`).join(' · ');
   const rv=c.review?` <span class="flag" title="значений, которые стоит сверить с сайтом-источником">⚑ ${c.review}</span>`:'';
-  return `<tr class="row" data-s="${esc(c.slug)}"><td><b style="font-weight:600">${esc(c.name)}</b>${rv}</td><td><span class="badge">${esc(catLabel(c.category))}</span></td><td>${esc(c.manufacturer||'')}</td><td>${ks||'<span class="hint">—</span>'}</td></tr>`;
+  return `<tr class="row" data-s="${esc(c.slug)}"><td><b style="font-weight:600">${esc(c.name)}</b>${rv}</td><td><span class="badge">${esc(catLabel(c.category))}</span></td><td>${c.manufacturer?esc(c.manufacturer):'<span class="hint">не указан</span>'}</td><td class="sel">${esc(c.seller||'')}</td><td>${ks||'<span class="hint">—</span>'}</td></tr>`;
 }
 function renderList(e,reset){
   const rows=state.review?e.results.filter(c=>c.review>0):e.results;
   const tb=$('rows');
-  tb.innerHTML=rows.map(rowHTML).join('')||'<tr><td colspan="4" class="empty"><b>Ничего не найдено</b>Измените запрос или снимите фильтры.</td></tr>';
+  tb.innerHTML=rows.map(rowHTML).join('')||'<tr><td colspan="5" class="empty"><b>Ничего не найдено</b>Измените запрос или снимите фильтры.</td></tr>';
   if(reset){tb.classList.remove('fade');void tb.offsetWidth;tb.classList.add('fade');$('listBox').scrollTop=0}
   const left=e.total-e.results.length;
   const shown=state.review?`Требуют сверки: ${fmt(rows.length)} из ${fmt(e.results.length)} загруженных`:`Показано ${fmt(e.results.length)} из ${fmt(e.total)}`;
@@ -684,7 +686,7 @@ async function loadList(){
   if(listCtl){listCtl.abort();listCtl=null}
   if(LIST[k]){chipWait(false);$('listTable').classList.remove('loading');renderList(LIST[k],true);return}
   const tb=$('rows');
-  if(!tb.querySelector('tr.row'))tb.innerHTML=skelRows(12,4,[0,0,0,0]);else $('listTable').classList.add('loading');
+  if(!tb.querySelector('tr.row'))tb.innerHTML=skelRows(12,5,[0,0,0,0,0]);else $('listTable').classList.add('loading');
   chipWait(true);
   let r;
   if(INFLIGHT[k]){busy(1);await INFLIGHT[k];busy(-1);r=LIST[k]?{total:LIST[k].total,results:LIST[k].results}:{error:'Сервер не ответил'}}
@@ -692,7 +694,7 @@ async function loadList(){
     try{r=await j('/api/search?'+k,{signal:listCtl.signal})}catch(e){if(e.name==='AbortError')return;r={error:'Сервер недоступен'}}}
   if(seq!==listSeq)return;
   listCtl=null;chipWait(false);$('listTable').classList.remove('loading');
-  if(!r||r.error){tb.innerHTML=`<tr><td colspan="4"><div class="err">${esc(r&&r.error||'Ошибка')}</div></td></tr>`;$('more').textContent='';return}
+  if(!r||r.error){tb.innerHTML=`<tr><td colspan="5"><div class="err">${esc(r&&r.error||'Ошибка')}</div></td></tr>`;$('more').textContent='';return}
   LIST[k]={total:r.total||0,results:r.results||[]};
   renderList(LIST[k],true);
 }
@@ -729,7 +731,7 @@ async function openCard(slug){
   const review=params.filter(p=>p.needs_review).length;
   $('dHead').innerHTML=`<span class="badge">${esc(catLabel(d.category))}</span>
     <h3>${esc(d.name)}</h3>
-    <div class="meta">${esc(d.manufacturer||'')} · снимок страницы ${esc(when(d.fetched_at))}</div>
+    <div class="meta">производитель: ${d.manufacturer?esc(d.manufacturer):'не указан'}${d.seller?` · продавец: ${esc(d.seller)}`:''} · снимок страницы ${esc(when(d.fetched_at))}</div>
     ${exp.length?`<div class="fill">Заполнено ${got} из ${exp.length} ожидаемых полей<div class="meter"><i style="width:${Math.round(got/exp.length*100)}%"></i></div></div>`:''}
     <div class="acts">${d.product_url?`<a class="btn sm" href="${esc(d.product_url)}" target="_blank" rel="noopener">Страница товара ↗</a>`:''}
       <button class="btn ghost sm" id="dAdd">Добавить в проверку совместимости</button></div>`;
@@ -819,7 +821,7 @@ function renderPicks(){
 }
 let ct;$('cq').oninput=e=>{const v=e.target.value.trim();clearTimeout(ct);if(v.length<2){$('cs').hidden=true;return}
   ct=setTimeout(async()=>{const r=await j('/api/search?'+new URLSearchParams({q:v,limit:'10'}));const L=r.results||[];
-    $('cs').innerHTML=L.map((c,i)=>`<div data-i="${i}">${esc(c.name)}<br><small>${esc(catLabel(c.category))} · ${esc(c.manufacturer||'')}</small></div>`).join('')||'<div><small>Ничего не найдено</small></div>';
+    $('cs').innerHTML=L.map((c,i)=>`<div data-i="${i}">${esc(c.name)}<br><small>${esc(catLabel(c.category))} · ${esc(c.manufacturer||c.seller||'')}</small></div>`).join('')||'<div><small>Ничего не найдено</small></div>';
     $('cs').hidden=false;
     document.querySelectorAll('#cs [data-i]').forEach(el=>el.onclick=()=>{const c=L[el.dataset.i];addPick({slug:c.slug,name:c.name,category:c.category});$('cs').hidden=true;$('cq').value=''})},200)};
 document.addEventListener('click',e=>{if(!e.target.closest('.sugg'))$('cs').hidden=true});
@@ -928,7 +930,7 @@ $('copyMd').onclick=async()=>{
   if(u.get('rec')==='1'&&!u.get('view'))v='build';
   if(u.get('auw')||u.get('cells'))fillBuild({auw:u.get('auw'),cells:u.get('cells'),motors:u.get('motors')||4,ratio:u.get('ratio')});
   show(v);
-  $('rows').innerHTML=skelRows(12,4);
+  $('rows').innerHTML=skelRows(12,5);
   await loadHead();loadList().then(()=>setTimeout(prefetchAll,300));
   if(v==='build'&&(u.get('run')==='1'||u.get('rec')==='1')&&u.get('auw')&&u.get('cells'))await runBuild();
   if(u.get('c'))openCard(u.get('c'));

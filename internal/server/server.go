@@ -66,6 +66,7 @@ type compactComponent struct {
 	Slug         string            `json:"slug"`
 	Name         string            `json:"name"`
 	Manufacturer string            `json:"manufacturer"`
+	Seller       string            `json:"seller"`
 	Category     string            `json:"category"`
 	ProductURL   string            `json:"product_url"`
 	Specs        map[string]string `json:"specs"`
@@ -89,7 +90,7 @@ func (s *Server) listCompact() ([]compactComponent, error) {
 			}
 		}
 		out = append(out, compactComponent{
-			Slug: r.Slug, Name: r.Name, Manufacturer: r.Manufacturer,
+			Slug: r.Slug, Name: r.Name, Manufacturer: r.Brand, Seller: r.Seller,
 			Category: r.Category, ProductURL: r.ProductURL, Specs: specs, Review: review,
 		})
 	}
@@ -110,7 +111,7 @@ func (s *Server) components(w http.ResponseWriter, r *http.Request) {
 		if cat != "" && c.Category != cat {
 			continue
 		}
-		if brand != "" && !strings.Contains(strings.ToLower(c.Manufacturer), brand) {
+		if brand != "" && !strings.Contains(strings.ToLower(c.Manufacturer), brand) && !strings.Contains(c.Seller, brand) {
 			continue
 		}
 		if q != "" && !matchesQuery(c, q) {
@@ -123,7 +124,8 @@ func (s *Server) components(w http.ResponseWriter, r *http.Request) {
 
 func matchesQuery(c compactComponent, q string) bool {
 	if strings.Contains(strings.ToLower(c.Name), q) ||
-		strings.Contains(strings.ToLower(c.Slug), q) {
+		strings.Contains(strings.ToLower(c.Slug), q) ||
+		strings.Contains(strings.ToLower(c.Manufacturer), q) || strings.Contains(c.Seller, q) {
 		return true
 	}
 	for k, v := range c.Specs {
@@ -255,7 +257,7 @@ func (s *Server) grounding(w http.ResponseWriter, r *http.Request) {
 			if cat != "" && c.Category != cat {
 				continue
 			}
-			if brand != "" && !strings.Contains(strings.ToLower(c.Manufacturer), brand) {
+			if brand != "" && !strings.Contains(strings.ToLower(c.Manufacturer), brand) && !strings.Contains(c.Seller, brand) {
 				continue
 			}
 			kept = append(kept, c)

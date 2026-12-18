@@ -8,7 +8,9 @@ package brands
 
 import (
 	"regexp"
+	"sort"
 	"strings"
+	"sync"
 )
 
 // Brand is one manufacturer.
@@ -234,6 +236,128 @@ func ByName(s string) (Brand, bool) {
 	return Brand{}, false
 }
 
+// InTitle finds a brand named anywhere in a product title as a whole word
+// ("Mạch Điều Khiển SpeedyBee F405 …" → SpeedyBee). Names of five or more
+// letters match in any case; shorter ones ("DJI", "CNHL", "SIYI") only when
+// written in capitals, so ordinary words cannot match by accident. The
+// earliest mention wins. Besides the curated directory it knows titleBrands:
+// makers that are common in shop titles but have no site entry yet.
+func InTitle(title string) (Brand, bool) {
+	titleOnce.Do(buildTitleNeedles)
+	lower := " " + strings.ToLower(title) + " "
+	orig := " " + title + " "
+	best, at := Brand{}, -1
+	for _, nd := range titleNeedles {
+		s := lower
+		if nd.exact {
+			s = orig
+		}
+		for from := 0; ; {
+			i := strings.Index(s[from:], nd.text)
+			if i < 0 {
+				break
+			}
+			i += from
+			if !wordRune(s, i-1) && !wordRune(s, i+len(nd.text)) {
+				if at < 0 || i < at { // needles are longest-first: a tie keeps the longer name
+					best, at = nd.brand, i
+				}
+				break
+			}
+			from = i + 1
+		}
+	}
+	return best, at >= 0
+}
+
+type titleNeedle struct {
+	text  string
+	exact bool // match case-sensitively (short upper-case names)
+	brand Brand
+}
+
+var (
+	titleOnce    sync.Once
+	titleNeedles []titleNeedle
+)
+
+// buildTitleNeedles lists brand names and aliases, longest first, once.
+func buildTitleNeedles() {
+	add := func(n string, br Brand) {
+		n = strings.TrimSpace(n)
+		low := strings.ToLower(n)
+		switch {
+		case titleSkip[low]:
+		case len([]rune(n)) >= 5:
+			titleNeedles = append(titleNeedles, titleNeedle{low, false, br})
+		case len([]rune(n)) >= 3 && n == strings.ToUpper(n) && strings.ContainsAny(n, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
+			titleNeedles = append(titleNeedles, titleNeedle{n, true, br})
+		}
+	}
+	byName := map[string]Brand{}
+	for _, br := range All {
+		byName[br.Name] = br
+		n := br.Name
+		if i := strings.Index(n, " ("); i > 0 {
+			n = n[:i]
+		}
+		add(n, br)
+		if f := strings.Fields(n); len(f) > 1 && f[1] != "/" {
+			add(f[0], br) // "Rekon FPV" is usually written "Rekon"
+		} else if len(f) > 2 {
+			add(f[0], br) // "Tattu / Grepow"
+		}
+	}
+	for alias, name := range nameAliases {
+		if br, ok := byName[name]; ok {
+			add(alias, br)
+		}
+	}
+	for alias, name := range titleBrands {
+		br, ok := byName[name]
+		if !ok {
+			br = Brand{Name: name}
+		}
+		add(alias, br)
+	}
+	sort.SliceStable(titleNeedles, func(i, j int) bool {
+		a, b := titleNeedles[i].text, titleNeedles[j].text
+		if len(a) != len(b) {
+			return len(a) > len(b)
+		}
+		return a < b
+	})
+}
+
+// titleSkip are brand names that are also ordinary words in product titles.
+var titleSkip = map[string]bool{"jumper": true, "коптер": true, "castle": true, "vector": true}
+
+// titleBrands: makers seen in shop titles that are not in the directory
+// (alias as written in titles → brand name). Product lines map to their maker.
+var titleBrands = map[string]string{
+	"GNB": "Gaoneng", "gaoneng": "Gaoneng", "sequre": "Sequre", "dogcom": "DOGCOM",
+	"deepspace": "DeepSpace", "AOS": "AOS RC", "AOS RC": "AOS RC", "t-motorhobby": "T-Motor",
+	"micoair": "MicoAir", "e-flite": "E-flite", "eflite": "E-flite", "ethix": "Ethix",
+	"voscel": "Voscel", "auline": "Auline", "hypetrain": "Hypetrain", "mamba": "Diatone",
+	"vifly": "VIFLY", "oddityrc": "OddityRC", "steadywin": "SteadyWin", "hyperlite": "Hyperlite",
+	"corvon": "CORVON", "flyfish": "FlyFishRC", "bayckrc": "BAYCKRC", "aikon": "Aikon",
+	"zerodrag": "ZeroDrag", "RDQ": "RaceDayQuads", "flashhobby": "FlashHobby",
+	"skydroid": "Skydroid", "HEE WING": "HEEWING", "MAD": "MAD Motor", "DYS": "DYS",
+	"FMS": "FMS", "AMAX": "AMAX", "UMT": "UMT", "SMC": "SMC", "EFT": "EFT", "ONBO": "ONBO",
+	"BETAFPV": "BetaFPV", "vapcell": "Vapcell", "feetech": "Feetech", "damiao": "DAMIAO",
+	"bonka": "Bonka", "boslipo": "BosLipo", "ymzfpv": "YMZFPV", "transtec": "TransTEC",
+	"makeflyeasy": "MakeFlyEasy", "inspired flight": "Inspired Flight", "pyrodrone": "Pyrodrone",
+}
+
+// wordRune reports whether the byte at i continues a word (letter or digit).
+func wordRune(s string, i int) bool {
+	if i < 0 || i >= len(s) {
+		return false
+	}
+	c := s[i]
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c >= 0x80
+}
+
 // nameAliases: how brands spell themselves in product titles and shop vendor fields.
 var nameAliases = map[string]string{
 	"tbs": "Team BlackSheep", "teamblacksheep": "Team BlackSheep",
@@ -249,7 +373,7 @@ var nameAliases = map[string]string{
 	"dji": "DJI", "frsky": "FrSky", "flysky": "FlySky", "skystars": "SkyStars",
 	"hq": "HQProp", "gf": "Gemfan", "gemfan": "Gemfan", "apc": "APC Propellers", "dalprop": "DALPROP",
 	"xilo": "Lumenier", "triumph": "Lumenier", "ovonic": "Ovonic",
-	"rcinpower": "RCINPOWER", "darwinfpv": "DarwinFPV", "darwin": "DarwinFPV", "newbeedrone": "NewBeeDrone", "nbd": "NewBeeDrone",
+	"rcinpower": "RCINPOWER", "darwinfpv": "DarwinFPV", "darwin": "DarwinFPV", "newbeedrone": "NewBeeDrone", "nbd": "NewBeeDrone", "tattuworld": "Tattu",
 }
 
 // SingleCategory returns the only component category a brand makes, if it

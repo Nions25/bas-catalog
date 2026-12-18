@@ -26,7 +26,8 @@ type Param struct {
 type Component struct {
 	Slug         string           `json:"slug"`
 	Name         string           `json:"name"`
-	Manufacturer string           `json:"manufacturer"`
+	Manufacturer string           `json:"manufacturer"` // real brand; "" = the source named none
+	Seller       string           `json:"seller"`       // site the card was taken from
 	Category     string           `json:"category"`
 	ProductURL   string           `json:"product_url"`
 	FetchedAt    string           `json:"fetched_at"`
@@ -62,7 +63,7 @@ func Build(st *store.Store) (*Grounding, error) {
 			params[k] = Param{p.Low, p.High, p.Unit, p.Text, p.Confidence, p.NeedsReview, p.Source}
 		}
 		g.Components = append(g.Components, Component{
-			Slug: r.Slug, Name: r.Name, Manufacturer: r.Manufacturer, Category: r.Category,
+			Slug: r.Slug, Name: r.Name, Manufacturer: r.Brand, Seller: r.Seller, Category: r.Category,
 			ProductURL: r.ProductURL, FetchedAt: fetchedAt, Parameters: params})
 	}
 	return g, nil

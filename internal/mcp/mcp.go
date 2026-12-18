@@ -266,7 +266,7 @@ var tools = []map[string]any{
 		"inputSchema": obj(map[string]any{
 			"query":    str("free text, e.g. '6S 2207 motor', 'F405 flight controller', 'XRotor'"),
 			"category": catEnum,
-			"brand":    str("manufacturer name filter, e.g. 'T-Motor'"),
+			"brand":    str("manufacturer (brand) or seller-domain filter, e.g. 'T-Motor'. In results, manufacturer is the real brand or empty when the shop did not name one; seller is the site the card came from"),
 			"limit":    num("max results (default 20)"),
 			"full":     map[string]any{"type": "boolean", "description": "return all specs instead of key specs"},
 		}),

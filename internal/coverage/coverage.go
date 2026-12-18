@@ -73,7 +73,9 @@ func Compute(st *store.Store) (*Report, error) {
 		}
 		canon, _ := st.ComponentCanon(r.Slug)
 		a.n++
-		a.brands[r.Manufacturer] = true
+		if r.Brand != "" {
+			a.brands[r.Brand] = true
+		}
 		have := 0
 		for _, f := range cat.Expected {
 			if _, ok := canon[f]; ok {

@@ -9,7 +9,7 @@
 ![SQLite](https://img.shields.io/badge/SQLite-без_cgo-003B57?logo=sqlite&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-сервер-111111)
 ![Компонентов](https://img.shields.io/badge/компонентов-21_800%2B-C8102E)
-![Брендов и магазинов](https://img.shields.io/badge/брендов_и_магазинов-370%2B-C8102E)
+![Производителей](https://img.shields.io/badge/производителей-180%2B-C8102E) ![Магазинов и сайтов](https://img.shields.io/badge/магазинов_и_сайтов-380%2B-C8102E)
 
 </div>
 
@@ -199,7 +199,9 @@ catalog coverage -db cat.db               # полнота, свежесть, п
   страницами по 250 товаров (`/products.json`), у WooCommerce — через Store API
   (`/wp-json/wc/store/v1/products`, там характеристики уже структурированы как
   атрибуты). Один запрос заменяет сотни страниц. Производитель берётся из поля
-  `vendor` или из начала названия (магазин BetaFPV продаёт винты Gemfan → Gemfan).
+  `vendor` или из названия (магазин BetaFPV продаёт винты Gemfan → Gemfan). Магазин
+  не выдаётся за производителя: если бренд не назван, `manufacturer` пустой, а сайт
+  указан в отдельном поле `seller` (продавец).
   Сайты без открытого API (Shopline, самописные) идут через `harvest`.
 - **Догрузка страницы товара.** API Shopify отдаёт только текст описания, а таблицу
   характеристик многие темы магазина рисуют на HTML-странице из скрытых полей товара

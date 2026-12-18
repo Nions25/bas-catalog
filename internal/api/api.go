@@ -17,7 +17,8 @@ import (
 type Hit struct {
 	Slug         string            `json:"slug"`
 	Name         string            `json:"name"`
-	Manufacturer string            `json:"manufacturer"`
+	Manufacturer string            `json:"manufacturer"` // real brand; "" = the source named none
+	Seller       string            `json:"seller"`       // site the card was taken from
 	Category     string            `json:"category"`
 	ProductURL   string            `json:"product_url"`
 	Specs        map[string]string `json:"specs"`
@@ -63,11 +64,11 @@ func Search(st *store.Store, req SearchReq) (SearchResult, error) {
 		if req.Category != "" && r.Category != req.Category {
 			continue
 		}
-		if brand != "" && !strings.Contains(strings.ToLower(r.Manufacturer), brand) {
+		if brand != "" && !strings.Contains(strings.ToLower(r.Brand), brand) && !strings.Contains(r.Seller, brand) {
 			continue
 		}
 		canon, _ := st.ComponentCanon(r.Slug)
-		name, manu := strings.ToLower(r.Name), strings.ToLower(r.Manufacturer)
+		name, manu := strings.ToLower(r.Name), strings.ToLower(r.Brand+" "+r.Seller)
 		catText := r.Category
 		if c, ok := categories.All[r.Category]; ok {
 			catText += " " + strings.ToLower(c.Label)
@@ -99,9 +100,9 @@ func Search(st *store.Store, req SearchReq) (SearchResult, error) {
 		if !matched {
 			continue
 		}
-		h := Hit{Slug: r.Slug, Name: r.Name, Manufacturer: r.Manufacturer, Category: r.Category,
+		h := Hit{Slug: r.Slug, Name: r.Name, Manufacturer: r.Brand, Seller: r.Seller, Category: r.Category,
 			ProductURL: r.ProductURL, Specs: map[string]string{}, Score: score,
-			Sponsored: sponsored[manu] || sponsored[hostOf(r.ProductURL)]}
+			Sponsored: sponsored[strings.ToLower(r.Manufacturer)] || sponsored[hostOf(r.ProductURL)]}
 		key := map[string]bool{}
 		if c, ok := categories.All[r.Category]; ok && !req.Full {
 			for _, k := range c.Expected {
@@ -167,7 +168,8 @@ type Param struct {
 type Detail struct {
 	Slug         string   `json:"slug"`
 	Name         string   `json:"name"`
-	Manufacturer string   `json:"manufacturer"`
+	Manufacturer string   `json:"manufacturer"` // real brand; "" = the source named none
+	Seller       string   `json:"seller"`       // site the card was taken from
 	Category     string   `json:"category"`
 	ProductURL   string   `json:"product_url"`
 	FetchedAt    string   `json:"fetched_at"`
@@ -186,7 +188,7 @@ func Get(st *store.Store, ident string) (*Detail, error) {
 		return nil, err
 	}
 	fetchedAt, _ := st.RevisionMeta(c.ID)
-	d := &Detail{Slug: c.Slug, Name: c.Name, Manufacturer: c.Manufacturer, Category: c.Category,
+	d := &Detail{Slug: c.Slug, Name: c.Name, Manufacturer: c.Brand, Seller: c.Seller, Category: c.Category,
 		ProductURL: c.ProductURL, FetchedAt: fetchedAt}
 	keys := make([]string, 0, len(canon))
 	for k := range canon {
@@ -214,15 +216,23 @@ func Stats(st *store.Store) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	byCat, byBrand := map[string]int{}, map[string]int{}
+	byCat, byBrand, bySeller := map[string]int{}, map[string]int{}, map[string]int{}
+	unbranded := 0
 	for _, r := range rows {
 		byCat[r.Category]++
-		byBrand[r.Manufacturer]++
+		if r.Brand != "" {
+			byBrand[r.Brand]++
+		} else {
+			unbranded++
+		}
+		if r.Seller != "" {
+			bySeller[r.Seller]++
+		}
 	}
 	sc := st.StatusCounts()
 	return map[string]any{
 		"total": len(rows), "quarantined": sc["quarantine"],
-		"by_category": byCat, "by_manufacturer": byBrand,
+		"by_category": byCat, "by_manufacturer": byBrand, "by_seller": bySeller, "unbranded": unbranded,
 		"manufacturers": st.SourceCounts(),
 	}, nil
 }

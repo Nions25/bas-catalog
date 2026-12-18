@@ -207,6 +207,9 @@ type CompRow struct {
 	ProductURL                               string
 	Revs                                     int
 	Status, StatusReason                     string
+	// Brand is the real manufacturer ("" when the source named none), Seller the
+	// site the card came from. Manufacturer keeps the raw parsed value.
+	Brand, Seller string
 }
 
 // ListComponents returns the live catalog (quarantined rows excluded).
@@ -224,6 +227,7 @@ func (s *Store) listComponents(all bool) ([]CompRow, error) {
 	if !all {
 		q += " WHERE c.status='ok'"
 	}
+	s.sites() // warm the directory cache before the rows are open
 	rows, err := s.db.Query(q + " ORDER BY c.id")
 	if err != nil {
 		return nil, err
@@ -236,6 +240,7 @@ func (s *Store) listComponents(all bool) ([]CompRow, error) {
 			&r.Lang, &r.ProductURL, &r.Revs, &r.Status, &r.StatusReason); err != nil {
 			return nil, err
 		}
+		r.Brand, r.Seller = s.Origin(r.Manufacturer, r.Name, r.ProductURL)
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -315,6 +320,7 @@ func (s *Store) FindComponent(ident string) (*CompRow, error) {
 	if err != nil {
 		return nil, err
 	}
+	r.Brand, r.Seller = s.Origin(r.Manufacturer, r.Name, r.ProductURL)
 	return &r, nil
 }
 
